@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#10b981" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="2027 Savings" />
-  <meta name="description" content="Interactive 2027 flexible ₹1–₹365 savings challenge tracker with live cutoff numbers, smart cross-off bar, reminders, and hidden totals by default." />
+  <meta name="description" content="Interactive 2027 flexible ₹1–₹365 savings challenge tracker with live cutoff numbers, smart cross-off bar, week-wise summary, reminders, and hidden totals by default." />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2310b981'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='system-ui,sans-serif' font-size='36' font-weight='700' fill='%23ffffff'%3E%E2%82%B9%3C/text%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -352,6 +352,9 @@
           <button data-tab="history" class="tab-btn text-sm font-medium px-3.5 py-2 border-b-2 border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
             Payment Log (<span id="tabHistoryCount" class="tabular">0</span>)
           </button>
+          <button data-tab="weekly" class="tab-btn text-sm font-medium px-3.5 py-2 border-b-2 border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+            Weekly Summary
+          </button>
           <button data-tab="monthly" class="tab-btn text-sm font-medium px-3.5 py-2 border-b-2 border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
             Monthly Summary
           </button>
@@ -440,7 +443,52 @@
         </div>
       </div>
 
-      <!-- TAB 3: MONTHLY SUMMARY -->
+      <!-- TAB 3: WEEKLY SUMMARY -->
+      <div id="panelWeekly" class="hidden space-y-3">
+        <!-- Current Week Card -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="currentWeekBadge" class="text-xs font-medium px-2 py-0.5 rounded-full bg-soft-primary text-[var(--primary)]">Current Week</span>
+              <h3 id="currentWeekLabel" class="text-sm sm:text-base font-semibold text-[var(--foreground)]">Week 1 (Jan 1 – Jan 7)</h3>
+            </div>
+            <p id="currentWeekSub" class="text-xs text-[var(--muted-foreground)] mt-1 tabular">0 numbers crossed off this week</p>
+          </div>
+          <div class="text-left sm:text-right shrink-0">
+            <div class="text-xs uppercase tracking-wider text-[var(--muted-foreground)]">Week Amount</div>
+            <div id="currentWeekTotal" class="text-2xl font-bold text-[var(--foreground)] tabular">₹0</div>
+          </div>
+        </div>
+
+        <!-- Filter Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3">
+          <div class="flex items-center gap-1.5">
+            <button data-week-filter="active" class="week-filter text-xs font-medium px-2.5 py-1 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">Active &amp; Current</button>
+            <button data-week-filter="all" class="week-filter text-xs font-medium px-2.5 py-1 rounded-md bg-[var(--content)] text-[var(--foreground)] border border-[var(--card-border)] cursor-pointer">All 53 Weeks</button>
+          </div>
+          <button type="button" class="js-reveal-totals text-xs font-medium text-[var(--link)] hover:underline cursor-pointer">Show totals</button>
+        </div>
+
+        <!-- Week Table -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-[var(--border)] bg-[var(--content)] text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
+                  <th class="px-3 sm:px-4 py-2.5">Week</th>
+                  <th class="px-3 sm:px-4 py-2.5 text-right">Paid</th>
+                  <th class="px-3 sm:px-4 py-2.5">Numbers</th>
+                  <th class="px-3 sm:px-4 py-2.5 text-right">Week Amount</th>
+                  <th class="px-3 sm:px-4 py-2.5 text-right">Cumulative</th>
+                </tr>
+              </thead>
+              <tbody id="weeklyTableBody" class="divide-y divide-[var(--card-border)] text-sm tabular"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: MONTHLY SUMMARY -->
       <div id="panelMonthly" class="hidden space-y-3">
         <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -677,7 +725,8 @@
         activeModalAmount: null,
         lastUndo: null,
         smartStrategy: 'high',
-        showTotals: false
+        showTotals: false,
+        weekFilter: 'active'
       };
 
       let storageAvailable = true;
@@ -1092,6 +1141,106 @@
         `).join('');
       }
 
+      // Week-wise helpers (fixed 7-day blocks starting Jan 1, 2027: Week 1 = Jan 1–7, ..., Week 53 = Dec 31)
+      function isoToUTCDay(iso) {
+        if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+        const [y, m, d] = iso.split('-').map(Number);
+        return Math.floor(Date.UTC(y, m - 1, d) / 86400000);
+      }
+
+      const DAY_2027_START = Math.floor(Date.UTC(2027, 0, 1) / 86400000);
+
+      function getWeekMeta(weekNum) {
+        if (weekNum === 0) return { weekNum: 0, label: 'Pre-2027 (Early)', range: 'Before Jan 1' };
+        if (weekNum > 53) return { weekNum, label: 'After 2027', range: 'After Dec 31' };
+        const startDayOffset = (weekNum - 1) * 7;
+        const endDayOffset = Math.min(startDayOffset + 6, 364);
+        const sDate = new Date((DAY_2027_START + startDayOffset) * 86400000);
+        const eDate = new Date((DAY_2027_START + endDayOffset) * 86400000);
+        const fmt = (dt) => `${MONTH_NAMES[dt.getUTCMonth()]} ${dt.getUTCDate()}`;
+        const range = startDayOffset === endDayOffset ? fmt(sDate) : `${fmt(sDate)} – ${fmt(eDate)}`;
+        return { weekNum, label: `Week ${weekNum} (${range})`, range };
+      }
+
+      function getWeekNumberFromISO(iso) {
+        const day = isoToUTCDay(iso);
+        if (day === null) return null;
+        const diff = day - DAY_2027_START;
+        if (diff < 0) return 0;
+        if (diff >= 365) return 54;
+        return Math.floor(diff / 7) + 1;
+      }
+
+      function renderWeekly() {
+        const tbody = document.getElementById('weeklyTableBody');
+        const revealed = ui.showTotals;
+        const todayWeekRaw = getWeekNumberFromISO(todayISO());
+        const currentWeekNum = todayWeekRaw === 0 ? 1 : (todayWeekRaw > 53 ? 53 : todayWeekRaw);
+        const isBefore2027 = todayWeekRaw === 0;
+
+        // Build buckets 1..53 plus optional 0 (Pre-2027) and 54 (After 2027)
+        const buckets = {};
+        for (let w = 1; w <= 53; w++) {
+          buckets[w] = { ...getWeekMeta(w), count: 0, total: 0, amounts: [] };
+        }
+
+        for (const e of Object.values(state.entries)) {
+          const w = getWeekNumberFromISO(e.date);
+          if (w === null) continue;
+          if (!buckets[w]) {
+            buckets[w] = { ...getWeekMeta(w), count: 0, total: 0, amounts: [] };
+          }
+          buckets[w].count++;
+          buckets[w].total += e.amount;
+          buckets[w].amounts.push(e.amount);
+        }
+
+        // Update current week highlight card
+        const cur = buckets[currentWeekNum];
+        document.getElementById('currentWeekBadge').textContent = isBefore2027 ? 'Upcoming Week' : 'Current Week';
+        document.getElementById('currentWeekLabel').textContent = cur.label;
+        document.getElementById('currentWeekTotal').textContent = formatINR(cur.total);
+        document.getElementById('currentWeekSub').textContent = cur.count > 0
+          ? `${cur.count} ${cur.count === 1 ? 'number' : 'numbers'} crossed off this week`
+          : 'No numbers crossed off in this week yet';
+
+        // Ordered list (Pre-2027 if present, then 1..53, then After 2027 if present)
+        const ordered = [];
+        if (buckets[0]) ordered.push(buckets[0]);
+        for (let w = 1; w <= 53; w++) ordered.push(buckets[w]);
+        if (buckets[54]) ordered.push(buckets[54]);
+
+        let cum = 0;
+        const withCum = ordered.map(b => {
+          cum += b.total;
+          return { ...b, cum };
+        });
+
+        const visible = ui.weekFilter === 'all'
+          ? withCum
+          : withCum.filter(b => b.count > 0 || b.weekNum === currentWeekNum);
+
+        tbody.innerHTML = visible.map(b => {
+          const isCurrent = b.weekNum === currentWeekNum;
+          const sortedNums = [...b.amounts].sort((a, z) => a - z);
+          const numsHtml = sortedNums.length > 0
+            ? sortedNums.slice(0, 6).map(n => `₹${n}`).join(', ') + (sortedNums.length > 6 ? ` +${sortedNums.length - 6}` : '')
+            : '<span class="text-[var(--muted-foreground)] opacity-60">—</span>';
+          return `
+            <tr class="${isCurrent ? 'bg-soft-primary' : ''} ${b.count > 0 ? 'text-[var(--foreground)]' : 'text-[var(--muted-foreground)]'}">
+              <td class="px-3 sm:px-4 py-2.5 font-medium whitespace-nowrap">
+                ${escapeHtml(b.label)}
+                ${isCurrent ? `<span class="ml-1.5 text-xs font-medium px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--primary)]">${isBefore2027 ? 'Starts soon' : 'Now'}</span>` : ''}
+              </td>
+              <td class="px-3 sm:px-4 py-2.5 text-right">${b.count}</td>
+              <td class="px-3 sm:px-4 py-2.5 text-xs max-w-[200px] truncate">${numsHtml}</td>
+              <td class="px-3 sm:px-4 py-2.5 text-right font-semibold ${b.total > 0 ? 'text-[var(--success)]' : ''}">${formatINR(b.total)}</td>
+              <td class="px-3 sm:px-4 py-2.5 text-right">${revealed ? formatINR(b.cum) : '<span class="text-[var(--muted-foreground)]">₹•••••</span>'}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
       function renderMonthly() {
         const chartEl = document.getElementById('monthlyChart');
         const tbody = document.getElementById('monthlyTableBody');
@@ -1449,6 +1598,7 @@
         updateTodayStatusAndReminder(stats);
         if (ui.tab === 'board') renderBoard(stats);
         if (ui.tab === 'history') renderHistory();
+        if (ui.tab === 'weekly') renderWeekly();
         if (ui.tab === 'monthly') renderMonthly();
       }
 
@@ -1537,20 +1687,23 @@
         });
         document.getElementById('panelBoard').classList.toggle('hidden', tab !== 'board');
         document.getElementById('panelHistory').classList.toggle('hidden', tab !== 'history');
+        document.getElementById('panelWeekly').classList.toggle('hidden', tab !== 'weekly');
         document.getElementById('panelMonthly').classList.toggle('hidden', tab !== 'monthly');
         renderAll();
       }
 
       // Export CSV
       function exportCsv() {
-        const rows = [['Amount (INR)', 'Status', 'Date Paid', 'Note / Tag', 'Zone']];
+        const rows = [['Amount (INR)', 'Status', 'Date Paid', 'Week', 'Note / Tag', 'Zone']];
         for (let i = 1; i <= TOTAL_DAYS; i++) {
           const e = state.entries[String(i)];
           const zone = i >= state.splitCutoff ? 'High' : 'Low';
+          const weekLabel = e ? getWeekMeta(getWeekNumberFromISO(e.date)).label : '';
           rows.push([
             i,
             e ? 'Paid' : 'Unpaid',
             e ? e.date : '',
+            weekLabel,
             e ? (e.note || '') : '',
             zone
           ]);
@@ -1792,6 +1945,20 @@
         // Tabs
         document.querySelectorAll('.tab-btn').forEach(btn => {
           btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        // Weekly filter pills
+        document.querySelectorAll('.week-filter').forEach(btn => {
+          btn.addEventListener('click', () => {
+            ui.weekFilter = btn.dataset.weekFilter;
+            document.querySelectorAll('.week-filter').forEach(b => {
+              const active = b.dataset.weekFilter === ui.weekFilter;
+              b.className = active
+                ? 'week-filter text-xs font-medium px-2.5 py-1 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer'
+                : 'week-filter text-xs font-medium px-2.5 py-1 rounded-md bg-[var(--content)] text-[var(--foreground)] border border-[var(--card-border)] cursor-pointer';
+            });
+            renderWeekly();
+          });
         });
 
         // Board Filters
