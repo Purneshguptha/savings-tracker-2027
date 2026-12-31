@@ -379,8 +379,8 @@
               class="w-28 sm:w-32 px-2.5 py-1 text-xs rounded-md bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] tabular" />
             <select id="boardSort" aria-label="Sort order"
               class="px-2.5 py-1 text-xs rounded-md bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+              <option value="desc" selected>₹365 → ₹1</option>
               <option value="asc">₹1 → ₹365</option>
-              <option value="desc">₹365 → ₹1</option>
               <option value="recent">Recently Paid</option>
             </select>
           </div>
@@ -718,7 +718,7 @@
         statusFilter: 'all',
         zoneFilter: 'all',
         boardSearch: '',
-        boardSort: 'asc',
+        boardSort: 'desc',
         historySearch: '',
         historyMonth: 'all',
         historySort: 'date-desc',
