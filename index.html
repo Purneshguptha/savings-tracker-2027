@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#10b981" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="2027 Savings" />
-  <meta name="description" content="Interactive 2027 flexible ₹1–₹365 savings challenge tracker with live cutoff numbers, smart cross-off bar, reminders, and progress charts." />
+  <meta name="description" content="Interactive 2027 flexible ₹1–₹365 savings challenge tracker with live cutoff numbers, smart cross-off bar, reminders, and hidden totals by default." />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2310b981'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='system-ui,sans-serif' font-size='36' font-weight='700' fill='%23ffffff'%3E%E2%82%B9%3C/text%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -144,13 +144,18 @@
           </span>
         </div>
         <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-1">
-          Pick any amount from ₹1 to ₹365 on any day and cross it off as you save. Target: <span class="font-medium text-[var(--foreground)] tabular">₹66,795</span>
+          One small step at a time — pick any number from ₹1 to ₹365 and cross it off.
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2 shrink-0">
         <button id="btnThemeToggle" type="button" title="Toggle light/dark theme" aria-label="Toggle theme" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--content)] transition cursor-pointer inline-flex items-center gap-1.5">
           <svg id="iconSun" class="w-3.5 h-3.5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
           <svg id="iconMoon" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+        <button id="btnToggleTotals" type="button" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--content)] transition cursor-pointer inline-flex items-center gap-1.5">
+          <svg id="iconEyeOpen" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          <svg id="iconEyeClosed" class="w-3.5 h-3.5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+          <span id="toggleTotalsLabel">Show Totals</span>
         </button>
         <button id="btnReminderModal" type="button" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--content)] transition cursor-pointer inline-flex items-center gap-1.5">
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
@@ -192,15 +197,15 @@
 
     <!-- Summary KPI Cards -->
     <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-      <!-- Total Amount Paid -->
+      <!-- Progress (Days First, Totals Hidden by Default) -->
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col justify-between gap-2.5">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-medium uppercase tracking-wider text-[var(--muted-foreground)]">Amount Paid</span>
+          <span class="text-xs font-medium uppercase tracking-wider text-[var(--muted-foreground)]">Progress</span>
           <span id="statPercent" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-soft-success text-[var(--success)] tabular">0.0%</span>
         </div>
         <div>
-          <div id="statPaidTotal" class="text-2xl font-bold text-[var(--foreground)] tabular">₹0</div>
-          <div class="text-xs text-[var(--muted-foreground)] mt-0.5 tabular">of ₹66,795 total target</div>
+          <div id="statDaysHero" class="text-2xl font-bold text-[var(--foreground)] tabular">0 / 365</div>
+          <div id="statPaidTotalLine" class="text-xs text-[var(--muted-foreground)] mt-0.5 tabular">Saved: ₹••••• (hidden)</div>
         </div>
         <div class="w-full h-2 rounded-full bg-[var(--content)] border border-[var(--card-border)] overflow-hidden">
           <div id="statProgressBar" class="h-full bg-[var(--success)] transition-all duration-300" style="width: 0%"></div>
@@ -226,19 +231,19 @@
           </div>
         </div>
         <div id="statCutoffHint" class="text-xs text-[var(--muted-foreground)] tabular">
-          Unpaid span: ₹1 → ₹365 (365 left)
+          Unpaid span: ₹1 → ₹365
         </div>
       </div>
 
-      <!-- Remaining -->
+      <!-- Remaining (Days First, Rupee Total Hidden by Default) -->
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col justify-between gap-2.5">
         <div class="flex items-center justify-between gap-2">
           <span class="text-xs font-medium uppercase tracking-wider text-[var(--muted-foreground)]">Remaining</span>
-          <span id="statDaysLeft" class="text-xs font-medium text-[var(--muted-foreground)] tabular">365 days left</span>
+          <button type="button" class="js-reveal-totals text-xs font-medium text-[var(--link)] hover:underline cursor-pointer">Show</button>
         </div>
         <div>
-          <div id="statRemaining" class="text-2xl font-bold text-[var(--foreground)] tabular">₹66,795</div>
-          <div id="statAvgNeeded" class="text-xs text-[var(--muted-foreground)] mt-0.5 tabular">Avg ₹183/slot remaining</div>
+          <div id="statDaysLeft" class="text-2xl font-bold text-[var(--foreground)] tabular">365 days</div>
+          <div id="statRemainingLine" class="text-xs text-[var(--muted-foreground)] mt-0.5 tabular">Left: ₹••••• (hidden)</div>
         </div>
         <div class="flex items-center justify-between text-xs pt-1 border-t border-[var(--card-border)] tabular">
           <span class="text-[var(--muted-foreground)]">Low left: <strong id="statLowZoneLeft" class="text-[var(--foreground)]">182</strong></span>
@@ -250,14 +255,14 @@
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col justify-between gap-2.5">
         <div class="flex items-center justify-between gap-2">
           <span class="text-xs font-medium uppercase tracking-wider text-[var(--muted-foreground)]">Last Paid</span>
-          <span id="statPaidCount" class="text-xs font-medium text-[var(--muted-foreground)] tabular">0 / 365 done</span>
+          <span id="statPaidCount" class="text-xs font-medium text-[var(--muted-foreground)] tabular">0 crossed off</span>
         </div>
         <div>
           <div id="statLastAmount" class="text-2xl font-bold text-[var(--foreground)] tabular">—</div>
           <div id="statLastDate" class="text-xs text-[var(--muted-foreground)] mt-0.5">No payments recorded yet</div>
         </div>
         <div id="statLastNote" class="text-xs text-[var(--muted-foreground)] truncate pt-1 border-t border-[var(--card-border)]">
-          Start by picking a number below
+          Focus on just one number today
         </div>
       </div>
     </section>
@@ -402,13 +407,16 @@
               <option value="all">All Months</option>
             </select>
           </div>
-          <select id="historySort" aria-label="Sort payment log"
-            class="px-2.5 py-1.5 text-xs rounded-md bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
-            <option value="date-desc">Newest Date First</option>
-            <option value="date-asc">Oldest Date First</option>
-            <option value="amount-desc">Highest Amount First</option>
-            <option value="amount-asc">Lowest Amount First</option>
-          </select>
+          <div class="flex items-center gap-3">
+            <button type="button" class="js-reveal-totals text-xs font-medium text-[var(--link)] hover:underline cursor-pointer whitespace-nowrap">Show totals</button>
+            <select id="historySort" aria-label="Sort payment log"
+              class="px-2.5 py-1.5 text-xs rounded-md bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+              <option value="date-desc">Newest Date First</option>
+              <option value="date-asc">Oldest Date First</option>
+              <option value="amount-desc">Highest Amount First</option>
+              <option value="amount-asc">Lowest Amount First</option>
+            </select>
+          </div>
         </div>
 
         <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
@@ -437,10 +445,13 @@
         <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 class="text-sm font-semibold text-[var(--foreground)]">Actual Monthly Savings vs Target Pace</h3>
-              <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Average flat pace to hit ₹66,795 in 12 months is ~₹5,566/month.</p>
+              <h3 class="text-sm font-semibold text-[var(--foreground)]">Monthly Progress</h3>
+              <p id="monthlySubtitle" class="text-xs text-[var(--muted-foreground)] mt-0.5">Totals are tucked away to keep things calm — click Show Totals whenever you want to check.</p>
             </div>
-            <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-soft-primary text-[var(--primary)] tabular">Year 2027</span>
+            <div class="flex items-center gap-2">
+              <button type="button" class="js-reveal-totals text-xs font-medium px-2.5 py-1 rounded-full bg-[var(--content)] border border-[var(--border)] text-[var(--link)] hover:opacity-85 cursor-pointer">Show Totals</button>
+              <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-soft-primary text-[var(--primary)] tabular">Year 2027</span>
+            </div>
           </div>
           <div id="monthlyChart" class="space-y-2.5"></div>
         </div>
@@ -665,7 +676,8 @@
         historySort: 'date-desc',
         activeModalAmount: null,
         lastUndo: null,
-        smartStrategy: 'high'
+        smartStrategy: 'high',
+        showTotals: false
       };
 
       let storageAvailable = true;
@@ -810,7 +822,20 @@
       }
 
       function renderSummary(stats) {
-        document.getElementById('statPaidTotal').textContent = formatINR(stats.paidTotal);
+        const revealed = ui.showTotals;
+
+        // Sync top bar eye toggle & inline reveal buttons
+        document.getElementById('iconEyeOpen').classList.toggle('hidden', revealed);
+        document.getElementById('iconEyeClosed').classList.toggle('hidden', !revealed);
+        document.getElementById('toggleTotalsLabel').textContent = revealed ? 'Hide Totals' : 'Show Totals';
+        document.querySelectorAll('.js-reveal-totals').forEach(btn => {
+          btn.textContent = revealed ? 'Hide totals' : (btn.closest('#panelMonthly') ? 'Show Totals' : 'Show');
+        });
+
+        document.getElementById('statDaysHero').textContent = `${stats.paidCount} / 365`;
+        document.getElementById('statPaidTotalLine').textContent = revealed
+          ? `Saved: ${formatINR(stats.paidTotal)} of ${formatINR(TOTAL_TARGET)}`
+          : 'Saved: ₹••••• (tap Show Totals)';
         document.getElementById('statPercent').textContent = stats.percent.toFixed(1) + '%';
         document.getElementById('statProgressBar').style.width = Math.min(100, stats.percent).toFixed(2) + '%';
 
@@ -822,18 +847,17 @@
         document.getElementById('statLowCutoff').textContent = stats.lowCutoff !== null ? formatINR(stats.lowCutoff) : 'Done!';
         document.getElementById('statHighCutoff').textContent = stats.highCutoff !== null ? formatINR(stats.highCutoff) : 'Done!';
         document.getElementById('statCutoffHint').textContent = stats.daysLeft > 0
-          ? `Unpaid span: ₹${stats.lowCutoff} → ₹${stats.highCutoff} (${stats.daysLeft} left)`
+          ? `Unpaid span: ₹${stats.lowCutoff} → ₹${stats.highCutoff}`
           : 'All 365 numbers completed!';
 
-        document.getElementById('statRemaining').textContent = formatINR(stats.remaining);
-        document.getElementById('statDaysLeft').textContent = `${stats.daysLeft} ${stats.daysLeft === 1 ? 'day' : 'days'} left`;
-        document.getElementById('statAvgNeeded').textContent = stats.daysLeft > 0
-          ? `Avg ${formatINR(Math.round(stats.remaining / stats.daysLeft))}/slot remaining`
-          : 'Goal achieved!';
+        document.getElementById('statDaysLeft').textContent = `${stats.daysLeft} ${stats.daysLeft === 1 ? 'day' : 'days'}`;
+        document.getElementById('statRemainingLine').textContent = revealed
+          ? `Left: ${formatINR(stats.remaining)}`
+          : 'Left: ₹••••• (hidden)';
         document.getElementById('statLowZoneLeft').textContent = stats.lowZoneLeft;
         document.getElementById('statHighZoneLeft').textContent = stats.highZoneLeft;
 
-        document.getElementById('statPaidCount').textContent = `${stats.paidCount} / 365 done`;
+        document.getElementById('statPaidCount').textContent = `${stats.paidCount} crossed off`;
         document.getElementById('tabHistoryCount').textContent = String(stats.paidCount);
 
         if (stats.lastEntry) {
@@ -843,7 +867,7 @@
         } else {
           document.getElementById('statLastAmount').textContent = '—';
           document.getElementById('statLastDate').textContent = 'No payments recorded yet';
-          document.getElementById('statLastNote').textContent = 'Start by picking a number below';
+          document.getElementById('statLastNote').textContent = 'Focus on just one number today';
         }
 
         // Quick-pick buttons
@@ -1059,7 +1083,7 @@
             </td>
             <td class="px-3 sm:px-4 py-2.5 text-[var(--foreground)] tabular whitespace-nowrap">${escapeHtml(formatFullDate(e.date))}</td>
             <td class="px-3 sm:px-4 py-2.5 text-[var(--muted-foreground)] max-w-[180px] truncate">${e.note ? escapeHtml(e.note) : '<span class="opacity-50">—</span>'}</td>
-            <td class="px-3 sm:px-4 py-2.5 text-right font-medium text-[var(--foreground)] tabular whitespace-nowrap">${formatINR(runningMap[String(e.amount)])}</td>
+            <td class="px-3 sm:px-4 py-2.5 text-right font-medium text-[var(--foreground)] tabular whitespace-nowrap">${ui.showTotals ? formatINR(runningMap[String(e.amount)]) : '<span class="text-[var(--muted-foreground)]">₹•••••</span>'}</td>
             <td class="px-3 sm:px-4 py-2.5 text-right whitespace-nowrap">
               <button type="button" data-edit="${e.amount}" class="text-xs font-medium text-[var(--link)] hover:underline mr-2 cursor-pointer">Edit</button>
               <button type="button" data-remove="${e.amount}" class="text-xs font-medium text-[var(--error)] hover:underline cursor-pointer">Remove</button>
@@ -1071,6 +1095,15 @@
       function renderMonthly() {
         const chartEl = document.getElementById('monthlyChart');
         const tbody = document.getElementById('monthlyTableBody');
+        const subtitle = document.getElementById('monthlySubtitle');
+        const revealed = ui.showTotals;
+
+        if (subtitle) {
+          subtitle.textContent = revealed
+            ? 'Average flat pace to hit ₹66,795 in 12 months is ~₹5,566/month.'
+            : 'Showing days crossed off per month. Click Show Totals to reveal rupee amounts.';
+        }
+
         const buckets = Array.from({ length: 12 }, (_, idx) => ({
           idx,
           label: MONTH_NAMES[idx],
@@ -1096,15 +1129,20 @@
         const avgLinePct = (5566 / maxVal) * 100;
 
         chartEl.innerHTML = buckets.map(b => {
-          const pct = Math.min(100, (b.total / maxVal) * 100);
+          const pct = revealed
+            ? Math.min(100, (b.total / maxVal) * 100)
+            : Math.min(100, (b.count / 31) * 100);
+          const rightLabel = revealed
+            ? formatINR(b.total)
+            : `${b.count} ${b.count === 1 ? 'day' : 'days'}`;
           return `
             <div class="flex items-center gap-3 text-xs">
               <span class="w-8 font-medium text-[var(--muted-foreground)] shrink-0">${b.label}</span>
               <div class="relative flex-1 h-5 rounded-md bg-[var(--content)] border border-[var(--card-border)] overflow-hidden">
                 <div class="h-full bg-[var(--success)] transition-all duration-300" style="width: ${pct.toFixed(1)}%"></div>
-                <div class="absolute top-0 bottom-0 w-px" style="left: ${avgLinePct.toFixed(1)}%; background-color: var(--primary); opacity: 0.55;" title="Flat avg pace (~₹5,566/mo)"></div>
+                ${revealed ? `<div class="absolute top-0 bottom-0 w-px" style="left: ${avgLinePct.toFixed(1)}%; background-color: var(--primary); opacity: 0.55;" title="Flat avg pace (~₹5,566/mo)"></div>` : ''}
               </div>
-              <span class="w-20 text-right font-semibold text-[var(--foreground)] tabular shrink-0">${formatINR(b.total)}</span>
+              <span class="w-20 text-right font-semibold text-[var(--foreground)] tabular shrink-0">${rightLabel}</span>
             </div>
           `;
         }).join('');
@@ -1117,8 +1155,8 @@
             <tr class="${b.count > 0 ? 'text-[var(--foreground)]' : 'text-[var(--muted-foreground)]'}">
               <td class="px-4 py-2 font-medium">${b.full}</td>
               <td class="px-4 py-2 text-right">${b.count}</td>
-              <td class="px-4 py-2 text-right font-semibold">${formatINR(b.total)}</td>
-              <td class="px-4 py-2 text-right">${formatINR(cum)}</td>
+              <td class="px-4 py-2 text-right font-semibold">${revealed ? formatINR(b.total) : '<span class="text-[var(--muted-foreground)] font-normal">₹•••••</span>'}</td>
+              <td class="px-4 py-2 text-right">${revealed ? formatINR(cum) : '<span class="text-[var(--muted-foreground)]">₹•••••</span>'}</td>
               <td class="px-4 py-2 text-right">${range}</td>
             </tr>
           `;
@@ -1586,6 +1624,16 @@
       document.addEventListener('DOMContentLoaded', () => {
         loadState();
         document.getElementById('inputDate').value = todayISO();
+
+        // Privacy / calm totals toggle (always starts hidden on load)
+        function toggleTotals() {
+          ui.showTotals = !ui.showTotals;
+          renderAll();
+        }
+        document.getElementById('btnToggleTotals').addEventListener('click', toggleTotals);
+        document.querySelectorAll('.js-reveal-totals').forEach(btn => {
+          btn.addEventListener('click', toggleTotals);
+        });
 
         // Quick-pick buttons
         document.getElementById('btnPickLow').addEventListener('click', () => {
