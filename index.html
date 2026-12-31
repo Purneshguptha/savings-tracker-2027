@@ -1,0 +1,1969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2027 Flexible Savings Tracker (₹1–₹365)</title>
+  <meta name="theme-color" content="#10b981" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="2027 Savings" />
+  <meta name="description" content="Interactive 2027 flexible ₹1–₹365 savings challenge tracker with live cutoff numbers, smart cross-off bar, reminders, and progress charts." />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2310b981'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='system-ui,sans-serif' font-size='36' font-weight='700' fill='%23ffffff'%3E%E2%82%B9%3C/text%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    (function(){
+      try {
+        var saved = localStorage.getItem('savings_tracker_theme_v1');
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (saved === 'dark' || (!saved && prefersDark)) document.documentElement.classList.add('dark');
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    :root {
+      --background: #f6f7f9;
+      --content: #eef1f5;
+      --card: #ffffff;
+      --sidebar: #ffffff;
+      --card-border: #e5e7eb;
+      --border: #d1d5db;
+      --foreground: #111827;
+      --muted-foreground: #4b5563;
+      --placeholder: #9ca3af;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --secondary: #e0e7ff;
+      --secondary-foreground: #1e3a8a;
+      --link: #2563eb;
+      --success: #059669;
+      --warning: #d97706;
+      --error: #dc2626;
+      --chart-2: #0891b2;
+    }
+    html.dark {
+      --background: #0b0f17;
+      --content: #161d2b;
+      --card: #111827;
+      --sidebar: #111827;
+      --card-border: #243044;
+      --border: #334155;
+      --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8;
+      --placeholder: #64748b;
+      --primary: #3b82f6;
+      --primary-foreground: #ffffff;
+      --secondary: #1e293b;
+      --secondary-foreground: #e2e8f0;
+      --link: #60a5fa;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --error: #f87171;
+      --chart-2: #22d3ee;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, Helvetica, Arial, sans-serif;
+    }
+    html.dark input[type='date']::-webkit-calendar-picker-indicator,
+    html.dark input[type='time']::-webkit-calendar-picker-indicator {
+      filter: invert(1);
+    }
+
+    * { box-sizing: border-box; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .tile-paid {
+      background-color: color-mix(in srgb, var(--success) 13%, var(--card));
+      border-color: color-mix(in srgb, var(--success) 55%, var(--border));
+    }
+    .tile-paid:hover {
+      background-color: color-mix(in srgb, var(--success) 21%, var(--card));
+    }
+    .tile-crossed {
+      text-decoration: line-through;
+      text-decoration-color: var(--success);
+      text-decoration-thickness: 2px;
+      color: var(--muted-foreground);
+    }
+    .tile-cutoff-low {
+      background-color: color-mix(in srgb, var(--chart-2) 12%, var(--card));
+      border-color: color-mix(in srgb, var(--chart-2) 60%, var(--border));
+    }
+    .tile-cutoff-high {
+      background-color: color-mix(in srgb, var(--primary) 12%, var(--card));
+      border-color: color-mix(in srgb, var(--primary) 60%, var(--border));
+    }
+    .bg-soft-primary {
+      background-color: color-mix(in srgb, var(--primary) 14%, transparent);
+    }
+    .bg-soft-success {
+      background-color: color-mix(in srgb, var(--success) 14%, transparent);
+    }
+    .bg-soft-warning {
+      background-color: color-mix(in srgb, var(--warning) 16%, transparent);
+    }
+    .bg-soft-error {
+      background-color: color-mix(in srgb, var(--error) 14%, transparent);
+    }
+    .bg-soft-chart2 {
+      background-color: color-mix(in srgb, var(--chart-2) 14%, transparent);
+    }
+    .heatmap-cell {
+      flex: 1 1 0;
+      min-width: 1px;
+      height: 100%;
+    }
+    .heatmap-cell.is-paid {
+      background-color: var(--success);
+    }
+    .heatmap-cell.is-low-zone {
+      background-color: color-mix(in srgb, var(--chart-2) 26%, transparent);
+    }
+    .heatmap-cell.is-high-zone {
+      background-color: color-mix(in srgb, var(--primary) 24%, transparent);
+    }
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      cursor: pointer;
+      opacity: 0.7;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
+
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-[var(--border)]">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-[var(--foreground)]">
+            2027 Flexible Savings Tracker
+          </h1>
+          <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-soft-primary text-[var(--primary)] border border-[var(--card-border)]">
+            ₹1 – ₹365
+          </span>
+        </div>
+        <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-1">
+          Pick any amount from ₹1 to ₹365 on any day and cross it off as you save. Target: <span class="font-medium text-[var(--foreground)] tabular">₹66,795</span>
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <button id="btnThemeToggle" type="button" title="Toggle light/dark theme" aria-label="Toggle theme" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--content)] transition cursor-pointer inline-flex items-center gap-1.5">
+          <svg id="iconSun" class="w-3.5 h-3.5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          <svg id="iconMoon" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+        <button id="btnReminderModal" type="button" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--content)] transition cursor-pointer inline-flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          Reminder
+          <span id="reminderDot" class="hidden w-2 h-2 rounded-full bg-[var(--success)]"></span>
+        </button>
+        <button id="btnExportCsv" type="button" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--content)] transition cursor-pointer inline-flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Export CSV
+        </button>
+        <button id="btnBackupModal" type="button" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--content)] transition cursor-pointer inline-flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          Backup
+        </button>
+        <button id="btnResetModal" type="button" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--error)] hover:bg-soft-error transition cursor-pointer">
+          Reset
+        </button>
+      </div>
+    </header>
+
+    <!-- In-App Daily Reminder Banner -->
+    <div id="dailyReminderBanner" class="hidden rounded-xl border border-[var(--warning)] bg-soft-warning px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+      <div class="flex items-start sm:items-center gap-2.5 min-w-0">
+        <svg class="w-4 h-4 shrink-0 mt-0.5 sm:mt-0 text-[var(--warning)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <div class="text-xs sm:text-sm text-[var(--foreground)]">
+          <strong>Daily reminder:</strong> You haven't crossed off a saving today yet.
+          <span id="bannerNextHint" class="text-[var(--muted-foreground)] tabular"></span>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btnBannerPay" type="button" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">
+          Enter Amount
+        </button>
+        <button id="btnBannerDismiss" type="button" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+          Dismiss
+        </button>
+      </div>
+    </div>
+
+    <!-- Summary KPI Cards -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <!-- Total Amount Paid -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col justify-between gap-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-medium uppercase tracking-wider text-[var(--muted-foreground)]">Amount Paid</span>
+          <span id="statPercent" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-soft-success text-[var(--success)] tabular">0.0%</span>
+        </div>
+        <div>
+          <div id="statPaidTotal" class="text-2xl font-bold text-[var(--foreground)] tabular">₹0</div>
+          <div class="text-xs text-[var(--muted-foreground)] mt-0.5 tabular">of ₹66,795 total target</div>
+        </div>
+        <div class="w-full h-2 rounded-full bg-[var(--content)] border border-[var(--card-border)] overflow-hidden">
+          <div id="statProgressBar" class="h-full bg-[var(--success)] transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Cutoff Number Display -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col justify-between gap-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-medium uppercase tracking-wider text-[var(--muted-foreground)]">Cutoff Numbers</span>
+          <button id="btnEditSplit" type="button" class="text-xs font-medium text-[var(--link)] hover:underline cursor-pointer tabular">
+            Split: ₹<span id="splitCutoffBadge">183</span>
+          </button>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div class="rounded-lg bg-soft-chart2 border border-[var(--card-border)] px-2.5 py-1.5">
+            <div class="text-xs text-[var(--muted-foreground)]">Low (Next)</div>
+            <div id="statLowCutoff" class="text-lg font-bold text-[var(--foreground)] tabular">₹1</div>
+          </div>
+          <div class="rounded-lg bg-soft-primary border border-[var(--card-border)] px-2.5 py-1.5">
+            <div class="text-xs text-[var(--muted-foreground)]">High (Next)</div>
+            <div id="statHighCutoff" class="text-lg font-bold text-[var(--foreground)] tabular">₹365</div>
+          </div>
+        </div>
+        <div id="statCutoffHint" class="text-xs text-[var(--muted-foreground)] tabular">
+          Unpaid span: ₹1 → ₹365 (365 left)
+        </div>
+      </div>
+
+      <!-- Remaining -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col justify-between gap-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-medium uppercase tracking-wider text-[var(--muted-foreground)]">Remaining</span>
+          <span id="statDaysLeft" class="text-xs font-medium text-[var(--muted-foreground)] tabular">365 days left</span>
+        </div>
+        <div>
+          <div id="statRemaining" class="text-2xl font-bold text-[var(--foreground)] tabular">₹66,795</div>
+          <div id="statAvgNeeded" class="text-xs text-[var(--muted-foreground)] mt-0.5 tabular">Avg ₹183/slot remaining</div>
+        </div>
+        <div class="flex items-center justify-between text-xs pt-1 border-t border-[var(--card-border)] tabular">
+          <span class="text-[var(--muted-foreground)]">Low left: <strong id="statLowZoneLeft" class="text-[var(--foreground)]">182</strong></span>
+          <span class="text-[var(--muted-foreground)]">High left: <strong id="statHighZoneLeft" class="text-[var(--foreground)]">183</strong></span>
+        </div>
+      </div>
+
+      <!-- Last Paid -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col justify-between gap-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-medium uppercase tracking-wider text-[var(--muted-foreground)]">Last Paid</span>
+          <span id="statPaidCount" class="text-xs font-medium text-[var(--muted-foreground)] tabular">0 / 365 done</span>
+        </div>
+        <div>
+          <div id="statLastAmount" class="text-2xl font-bold text-[var(--foreground)] tabular">—</div>
+          <div id="statLastDate" class="text-xs text-[var(--muted-foreground)] mt-0.5">No payments recorded yet</div>
+        </div>
+        <div id="statLastNote" class="text-xs text-[var(--muted-foreground)] truncate pt-1 border-t border-[var(--card-border)]">
+          Start by picking a number below
+        </div>
+      </div>
+    </section>
+
+    <!-- Visual Cutoff Coverage Bar (1 -> 365) -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Cutoff Coverage Map (₹1 to ₹365)</h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 text-xs text-[var(--muted-foreground)]">
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[var(--success)]"></span> Paid</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background-color: color-mix(in srgb, var(--chart-2) 45%, transparent);"></span> Low Zone</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background-color: color-mix(in srgb, var(--primary) 45%, transparent);"></span> High Zone</span>
+        </div>
+      </div>
+      <div class="relative w-full h-5 rounded-md overflow-hidden border border-[var(--card-border)] bg-[var(--content)] flex" id="coverageBar" aria-label="1 to 365 savings coverage bar"></div>
+      <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)] tabular">
+        <span>₹1</span>
+        <span id="coverageSplitLabel">Split cutoff: ₹183</span>
+        <span>₹365</span>
+      </div>
+    </section>
+
+    <!-- Smart Amount Bar -->
+    <section id="smartPaySection" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-semibold text-[var(--foreground)]">Enter Amount to Cross Off</h2>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">If available, it crosses off immediately. If already crossed off (or over ₹365), we'll suggest alternatives.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnPickLow" type="button" class="text-xs font-medium px-2.5 py-1 rounded-lg bg-soft-chart2 text-[var(--foreground)] border border-[var(--card-border)] hover:opacity-85 transition cursor-pointer tabular">
+            Lowest: <span id="pickLowLabel">₹1</span>
+          </button>
+          <button id="btnPickHigh" type="button" class="text-xs font-medium px-2.5 py-1 rounded-lg bg-soft-primary text-[var(--primary)] border border-[var(--card-border)] hover:opacity-85 transition cursor-pointer tabular">
+            Highest: <span id="pickHighLabel">₹365</span>
+          </button>
+        </div>
+      </div>
+
+      <form id="quickPayForm" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+        <div class="sm:col-span-4">
+          <label for="inputAmount" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Amount (₹)</label>
+          <input id="inputAmount" type="number" min="1" max="66795" step="1" placeholder="Enter amount, e.g. 250 or 1000" required
+            class="w-full px-3 py-2 text-sm rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)] tabular" />
+        </div>
+        <div class="sm:col-span-3">
+          <label for="inputDate" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Date Paid</label>
+          <input id="inputDate" type="date" required
+            class="w-full px-3 py-2 text-sm rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)] tabular" />
+        </div>
+        <div class="sm:col-span-3">
+          <label for="inputNote" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Note (optional)</label>
+          <input id="inputNote" type="text" maxlength="60" placeholder="Optional note..."
+            list="noteSuggestions"
+            class="w-full px-3 py-2 text-sm rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]" />
+          <datalist id="noteSuggestions">
+            <option value="Bonus / Side Income"></option>
+            <option value="Weekend Saving"></option>
+            <option value="Extra"></option>
+          </datalist>
+        </div>
+        <div class="sm:col-span-2">
+          <button id="btnSmartSubmit" type="submit" class="w-full px-4 py-2 text-sm font-medium rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer whitespace-nowrap">
+            Cross Off
+          </button>
+        </div>
+      </form>
+
+      <!-- Live Smart Feedback & Suggestions -->
+      <div id="smartFeedback" class="hidden rounded-xl border p-3 text-xs space-y-2.5"></div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-[var(--muted-foreground)]">
+        <span id="todayPaidStatus" class="tabular"></span>
+        <span id="storageNotice">Saved automatically in this browser</span>
+      </div>
+    </section>
+
+    <!-- Main Tabs -->
+    <section class="space-y-3">
+      <div class="flex items-center justify-between gap-2 border-b border-[var(--border)] overflow-x-auto no-scrollbar">
+        <div class="flex items-center gap-1 whitespace-nowrap">
+          <button data-tab="board" class="tab-btn text-sm font-medium px-3.5 py-2 border-b-2 border-[var(--primary)] text-[var(--foreground)] cursor-pointer">
+            1–365 Board
+          </button>
+          <button data-tab="history" class="tab-btn text-sm font-medium px-3.5 py-2 border-b-2 border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+            Payment Log (<span id="tabHistoryCount" class="tabular">0</span>)
+          </button>
+          <button data-tab="monthly" class="tab-btn text-sm font-medium px-3.5 py-2 border-b-2 border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+            Monthly Summary
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 1: 1-365 BOARD -->
+      <div id="panelBoard" class="space-y-3">
+        <!-- Filters Bar -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button data-status="all" class="status-filter text-xs font-medium px-2.5 py-1 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">All</button>
+            <button data-status="unpaid" class="status-filter text-xs font-medium px-2.5 py-1 rounded-md bg-[var(--content)] text-[var(--foreground)] border border-[var(--card-border)] cursor-pointer">Unpaid</button>
+            <button data-status="paid" class="status-filter text-xs font-medium px-2.5 py-1 rounded-md bg-[var(--content)] text-[var(--foreground)] border border-[var(--card-border)] cursor-pointer">Paid</button>
+            <span class="w-px h-4 bg-[var(--border)] mx-1 hidden sm:inline-block"></span>
+            <button data-zone="all" class="zone-filter text-xs font-medium px-2.5 py-1 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] cursor-pointer">All Zones</button>
+            <button data-zone="low" class="zone-filter text-xs font-medium px-2.5 py-1 rounded-md bg-[var(--content)] text-[var(--muted-foreground)] border border-[var(--card-border)] cursor-pointer" id="zoneLowBtn">Low (&lt; ₹183)</button>
+            <button data-zone="high" class="zone-filter text-xs font-medium px-2.5 py-1 rounded-md bg-[var(--content)] text-[var(--muted-foreground)] border border-[var(--card-border)] cursor-pointer" id="zoneHighBtn">High (≥ ₹183)</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="boardSearch" type="search" placeholder="Find ₹#..." aria-label="Search amount number"
+              class="w-28 sm:w-32 px-2.5 py-1 text-xs rounded-md bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] tabular" />
+            <select id="boardSort" aria-label="Sort order"
+              class="px-2.5 py-1 text-xs rounded-md bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+              <option value="asc">₹1 → ₹365</option>
+              <option value="desc">₹365 → ₹1</option>
+              <option value="recent">Recently Paid</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Tile Legend -->
+        <div class="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-[var(--muted-foreground)]">
+          <span>Tap any tile to mark paid, edit date, or unmark.</span>
+          <span id="boardShowingCount" class="tabular">Showing 365 of 365 numbers</span>
+        </div>
+
+        <!-- Grid -->
+        <div id="tileGrid" class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 xl:grid-cols-12 gap-2"></div>
+        <div id="boardEmpty" class="hidden text-center py-10 bg-[var(--card)] border border-[var(--border)] rounded-xl text-sm text-[var(--muted-foreground)]">
+          No numbers match your current filter.
+        </div>
+      </div>
+
+      <!-- TAB 2: PAYMENT LOG -->
+      <div id="panelHistory" class="hidden space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="historySearch" type="search" placeholder="Search amount or note..."
+              class="w-full sm:w-52 px-2.5 py-1.5 text-xs rounded-md bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+            <select id="historyMonth" aria-label="Filter by month paid"
+              class="px-2.5 py-1.5 text-xs rounded-md bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+              <option value="all">All Months</option>
+            </select>
+          </div>
+          <select id="historySort" aria-label="Sort payment log"
+            class="px-2.5 py-1.5 text-xs rounded-md bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+            <option value="date-desc">Newest Date First</option>
+            <option value="date-asc">Oldest Date First</option>
+            <option value="amount-desc">Highest Amount First</option>
+            <option value="amount-asc">Lowest Amount First</option>
+          </select>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-[var(--border)] bg-[var(--content)] text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
+                  <th class="px-3 sm:px-4 py-2.5">Amount Paid</th>
+                  <th class="px-3 sm:px-4 py-2.5">Date Paid</th>
+                  <th class="px-3 sm:px-4 py-2.5">Note / Tag</th>
+                  <th class="px-3 sm:px-4 py-2.5 text-right">Running Total</th>
+                  <th class="px-3 sm:px-4 py-2.5 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="historyTableBody" class="divide-y divide-[var(--card-border)] text-sm"></tbody>
+            </table>
+          </div>
+          <div id="historyEmpty" class="text-center py-10 text-sm text-[var(--muted-foreground)]">
+            No payments logged yet. Mark any number from the board or use the form above!
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: MONTHLY SUMMARY -->
+      <div id="panelMonthly" class="hidden space-y-3">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-semibold text-[var(--foreground)]">Actual Monthly Savings vs Target Pace</h3>
+              <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Average flat pace to hit ₹66,795 in 12 months is ~₹5,566/month.</p>
+            </div>
+            <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-soft-primary text-[var(--primary)] tabular">Year 2027</span>
+          </div>
+          <div id="monthlyChart" class="space-y-2.5"></div>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-[var(--border)] bg-[var(--content)] text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
+                  <th class="px-4 py-2.5">Month</th>
+                  <th class="px-4 py-2.5 text-right">Slots Paid</th>
+                  <th class="px-4 py-2.5 text-right">Amount Saved</th>
+                  <th class="px-4 py-2.5 text-right">Cumulative</th>
+                  <th class="px-4 py-2.5 text-right">Highest / Lowest</th>
+                </tr>
+              </thead>
+              <tbody id="monthlyTableBody" class="divide-y divide-[var(--card-border)] text-sm tabular"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Slot Detail / Edit Modal -->
+  <div id="slotModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background-color: rgba(0,0,0,0.5);">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-xl" role="dialog" aria-modal="true">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <span id="modalStatusBadge" class="text-xs font-medium px-2 py-0.5 rounded-full"></span>
+          <h3 id="modalTitle" class="text-xl font-bold text-[var(--foreground)] mt-1 tabular">₹365</h3>
+        </div>
+        <button id="btnCloseSlotModal" type="button" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] p-1 cursor-pointer" aria-label="Close modal">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <form id="modalPayForm" class="space-y-3">
+        <div>
+          <label for="modalDate" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Date Paid</label>
+          <input id="modalDate" type="date" required
+            class="w-full px-3 py-2 text-sm rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] tabular" />
+        </div>
+        <div>
+          <label for="modalNote" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Note (optional)</label>
+          <input id="modalNote" type="text" maxlength="60" placeholder="Optional note..." list="noteSuggestions"
+            class="w-full px-3 py-2 text-sm rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+          <div class="flex flex-wrap gap-1.5 mt-2">
+            <button type="button" data-quick-note="Bonus" class="quick-note-chip text-xs px-2 py-0.5 rounded-md bg-[var(--content)] border border-[var(--card-border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Bonus</button>
+            <button type="button" data-quick-note="Extra" class="quick-note-chip text-xs px-2 py-0.5 rounded-md bg-[var(--content)] border border-[var(--card-border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Extra</button>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 pt-2">
+          <button type="submit" id="modalSaveBtn" class="flex-1 px-4 py-2 text-sm font-medium rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">
+            Save
+          </button>
+          <button type="button" id="modalUnmarkBtn" class="hidden px-3 py-2 text-sm font-medium rounded-lg bg-soft-error text-[var(--error)] border border-[var(--card-border)] hover:opacity-85 cursor-pointer">
+            Unmark
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Split Cutoff Modal -->
+  <div id="splitModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background-color: rgba(0,0,0,0.5);">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-xl" role="dialog" aria-modal="true">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-semibold text-[var(--foreground)]">Set Your Split Cutoff</h3>
+        <button id="btnCloseSplitModal" type="button" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] p-1 cursor-pointer">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <p class="text-xs text-[var(--muted-foreground)]">
+        Numbers at or above this cutoff are in your <strong>High</strong> zone; numbers below it are in your <strong>Low</strong> zone.
+      </p>
+      <div class="space-y-2">
+        <div class="flex items-center justify-between text-sm">
+          <span class="text-[var(--muted-foreground)]">Cutoff value</span>
+          <span class="font-bold text-[var(--foreground)] tabular">₹<span id="splitPreviewVal">183</span></span>
+        </div>
+        <input id="splitRange" type="range" min="2" max="365" value="183" class="w-full accent-[var(--primary)]" />
+        <div class="flex justify-between text-xs text-[var(--muted-foreground)] tabular">
+          <span>₹2</span>
+          <span>₹183 (midpoint)</span>
+          <span>₹365</span>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button id="btnResetSplit" type="button" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-[var(--content)] border border-[var(--card-border)] text-[var(--foreground)] cursor-pointer">Default ₹183</button>
+        <button id="btnSaveSplit" type="button" class="px-4 py-1.5 text-xs font-medium rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">Apply</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Backup / Restore Modal -->
+  <div id="backupModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background-color: rgba(0,0,0,0.5);">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-md p-5 space-y-4 shadow-xl" role="dialog" aria-modal="true">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-semibold text-[var(--foreground)]">Backup &amp; Restore</h3>
+        <button id="btnCloseBackupModal" type="button" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] p-1 cursor-pointer">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <p class="text-xs text-[var(--muted-foreground)]">
+        Download a JSON backup to move your progress to another device or restore it anytime.
+      </p>
+      <div class="flex flex-wrap gap-2">
+        <button id="btnDownloadJson" type="button" class="px-3.5 py-2 text-xs font-medium rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">
+          Download JSON Backup
+        </button>
+        <label class="px-3.5 py-2 text-xs font-medium rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] cursor-pointer hover:opacity-85">
+          Import JSON File
+          <input id="inputImportJson" type="file" accept=".json,application/json" class="hidden" />
+        </label>
+      </div>
+      <div class="space-y-1.5">
+        <label for="backupText" class="block text-xs font-medium text-[var(--muted-foreground)]">Or paste backup JSON</label>
+        <textarea id="backupText" rows="4" placeholder='{"splitCutoff":183,"entries":{...}}'
+          class="w-full px-3 py-2 text-xs font-mono rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]"></textarea>
+        <div class="flex justify-end">
+          <button id="btnImportPaste" type="button" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] cursor-pointer">
+            Restore from Text
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="resetModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background-color: rgba(0,0,0,0.5);">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-xl" role="dialog" aria-modal="true">
+      <h3 class="text-base font-semibold text-[var(--foreground)]">Reset all saved entries?</h3>
+      <p class="text-xs text-[var(--muted-foreground)]">
+        This clears all recorded amounts and dates. Consider downloading a CSV or JSON backup first.
+      </p>
+      <div class="flex justify-end gap-2">
+        <button id="btnCancelReset" type="button" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-[var(--content)] border border-[var(--card-border)] text-[var(--foreground)] cursor-pointer">Cancel</button>
+        <button id="btnConfirmReset" type="button" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-soft-error border border-[var(--error)] text-[var(--error)] hover:opacity-85 cursor-pointer">Yes, Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Daily Reminder Modal -->
+  <div id="reminderModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background-color: rgba(0,0,0,0.5);">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-xl" role="dialog" aria-modal="true">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-semibold text-[var(--foreground)]">Daily Payment Reminder</h3>
+        <button id="btnCloseReminderModal" type="button" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] p-1 cursor-pointer">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <label class="flex items-center justify-between gap-3 p-3 rounded-lg bg-[var(--content)] border border-[var(--card-border)] cursor-pointer">
+        <span class="text-sm font-medium text-[var(--foreground)]">Enable daily reminder</span>
+        <input id="reminderEnabled" type="checkbox" class="w-4 h-4 accent-[var(--primary)] cursor-pointer" />
+      </label>
+
+      <div class="space-y-1.5">
+        <label for="reminderTime" class="block text-xs font-medium text-[var(--muted-foreground)]">Reminder time (local time)</label>
+        <input id="reminderTime" type="time" value="11:00"
+          class="w-full px-3 py-2 text-sm rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] tabular" />
+      </div>
+
+      <div class="flex items-center justify-between gap-2 text-xs">
+        <span class="text-[var(--muted-foreground)]">Browser alert status:</span>
+        <span id="notifStatusBadge" class="font-medium text-[var(--foreground)]">Checking...</span>
+      </div>
+
+      <div class="p-2.5 rounded-lg bg-[var(--content)] border border-[var(--card-border)] text-xs text-[var(--muted-foreground)]">
+        Alerts appear inside this tracker (and as a browser notification if allowed) while this page is open. Tip: allow browser notifications above and keep a daily 11:00 AM phone alarm if you close this tab.
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btnTestReminder" type="button" class="px-3 py-2 text-xs font-medium rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] hover:opacity-85 cursor-pointer">
+          Test Alert
+        </button>
+        <button id="btnSaveReminder" type="button" class="flex-1 px-4 py-2 text-xs font-semibold rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">
+          Save Reminder
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-4 right-4 z-50 max-w-xs sm:max-w-sm bg-[var(--card)] border border-[var(--border)] rounded-xl shadow-lg px-4 py-2.5 flex items-center gap-3 text-xs">
+    <span id="toastMsg" class="text-[var(--foreground)] flex-1"></span>
+    <button id="toastUndo" type="button" class="hidden font-semibold text-[var(--link)] hover:underline cursor-pointer shrink-0">Undo</button>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'savings_tracker_2027_v1';
+      const TOTAL_DAYS = 365;
+      const TOTAL_TARGET = (TOTAL_DAYS * (TOTAL_DAYS + 1)) / 2; // 66795
+      const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const MONTH_FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+      const INR = new Intl.NumberFormat('en-IN');
+
+      // State
+      let state = {
+        splitCutoff: 183,
+        entries: {}, // key: "1".."365" -> { amount: number, date: "YYYY-MM-DD", note: string, updatedAt: number }
+        reminder: {
+          enabled: true,
+          time: '11:00',
+          lastRemindedDate: '',
+          dismissedDate: ''
+        }
+      };
+
+      let ui = {
+        tab: 'board',
+        statusFilter: 'all',
+        zoneFilter: 'all',
+        boardSearch: '',
+        boardSort: 'asc',
+        historySearch: '',
+        historyMonth: 'all',
+        historySort: 'date-desc',
+        activeModalAmount: null,
+        lastUndo: null,
+        smartStrategy: 'high'
+      };
+
+      let storageAvailable = true;
+      let toastTimer = null;
+
+      function formatINR(num) {
+        return '₹' + INR.format(Math.round(num));
+      }
+
+      function todayISO() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function formatShortDate(iso) {
+        if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso || '';
+        const [, m, d] = iso.split('-');
+        return `${Number(d)} ${MONTH_NAMES[Number(m) - 1]}`;
+      }
+
+      function formatFullDate(iso) {
+        if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso || '';
+        const [y, m, d] = iso.split('-');
+        return `${Number(d)} ${MONTH_NAMES[Number(m) - 1]} ${y}`;
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function loadState() {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            if (typeof parsed.splitCutoff === 'number' && parsed.splitCutoff >= 2 && parsed.splitCutoff <= 365) {
+              state.splitCutoff = Math.round(parsed.splitCutoff);
+            }
+            if (parsed.entries && typeof parsed.entries === 'object') {
+              const clean = {};
+              for (const [k, v] of Object.entries(parsed.entries)) {
+                const n = Number(k);
+                if (Number.isInteger(n) && n >= 1 && n <= 365 && v && typeof v.date === 'string') {
+                  clean[String(n)] = {
+                    amount: n,
+                    date: v.date,
+                    note: typeof v.note === 'string' ? v.note.slice(0, 60) : '',
+                    updatedAt: typeof v.updatedAt === 'number' ? v.updatedAt : Date.now()
+                  };
+                }
+              }
+              state.entries = clean;
+            }
+            if (parsed.reminder && typeof parsed.reminder === 'object') {
+              state.reminder = {
+                enabled: Boolean(parsed.reminder.enabled),
+                time: typeof parsed.reminder.time === 'string' && /^\d{2}:\d{2}$/.test(parsed.reminder.time) ? parsed.reminder.time : '11:00',
+                lastRemindedDate: typeof parsed.reminder.lastRemindedDate === 'string' ? parsed.reminder.lastRemindedDate : '',
+                dismissedDate: typeof parsed.reminder.dismissedDate === 'string' ? parsed.reminder.dismissedDate : ''
+              };
+            }
+          }
+        } catch (err) {
+          storageAvailable = false;
+        }
+      }
+
+      function saveState() {
+        if (!storageAvailable) return;
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          storageAvailable = false;
+          const notice = document.getElementById('storageNotice');
+          if (notice) notice.textContent = 'Session only (use Backup to save)';
+        }
+      }
+
+      function showToast(msg, undoFn) {
+        const toast = document.getElementById('toast');
+        const msgEl = document.getElementById('toastMsg');
+        const undoBtn = document.getElementById('toastUndo');
+        msgEl.textContent = msg;
+        ui.lastUndo = undoFn || null;
+        undoBtn.classList.toggle('hidden', !undoFn);
+        toast.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.add('hidden');
+          ui.lastUndo = null;
+        }, 5000);
+      }
+
+      function getStats() {
+        let paidTotal = 0;
+        let paidCount = 0;
+        let lowCutoff = null;
+        let highCutoff = null;
+        let lowZoneLeft = 0;
+        let highZoneLeft = 0;
+        let lastEntry = null;
+
+        for (let i = 1; i <= TOTAL_DAYS; i++) {
+          const entry = state.entries[String(i)];
+          if (entry) {
+            paidTotal += i;
+            paidCount++;
+            if (!lastEntry || entry.date > lastEntry.date || (entry.date === lastEntry.date && entry.updatedAt > lastEntry.updatedAt)) {
+              lastEntry = entry;
+            }
+          } else {
+            if (lowCutoff === null) lowCutoff = i;
+            highCutoff = i;
+            if (i < state.splitCutoff) lowZoneLeft++;
+            else highZoneLeft++;
+          }
+        }
+
+        const remaining = TOTAL_TARGET - paidTotal;
+        const daysLeft = TOTAL_DAYS - paidCount;
+        return {
+          paidTotal,
+          paidCount,
+          remaining,
+          daysLeft,
+          percent: (paidTotal / TOTAL_TARGET) * 100,
+          lowCutoff,
+          highCutoff,
+          lowZoneLeft,
+          highZoneLeft,
+          lastEntry
+        };
+      }
+
+      function renderSummary(stats) {
+        document.getElementById('statPaidTotal').textContent = formatINR(stats.paidTotal);
+        document.getElementById('statPercent').textContent = stats.percent.toFixed(1) + '%';
+        document.getElementById('statProgressBar').style.width = Math.min(100, stats.percent).toFixed(2) + '%';
+
+        document.getElementById('splitCutoffBadge').textContent = state.splitCutoff;
+        document.getElementById('coverageSplitLabel').textContent = `Split cutoff: ₹${state.splitCutoff}`;
+        document.getElementById('zoneLowBtn').textContent = `Low (< ₹${state.splitCutoff})`;
+        document.getElementById('zoneHighBtn').textContent = `High (≥ ₹${state.splitCutoff})`;
+
+        document.getElementById('statLowCutoff').textContent = stats.lowCutoff !== null ? formatINR(stats.lowCutoff) : 'Done!';
+        document.getElementById('statHighCutoff').textContent = stats.highCutoff !== null ? formatINR(stats.highCutoff) : 'Done!';
+        document.getElementById('statCutoffHint').textContent = stats.daysLeft > 0
+          ? `Unpaid span: ₹${stats.lowCutoff} → ₹${stats.highCutoff} (${stats.daysLeft} left)`
+          : 'All 365 numbers completed!';
+
+        document.getElementById('statRemaining').textContent = formatINR(stats.remaining);
+        document.getElementById('statDaysLeft').textContent = `${stats.daysLeft} ${stats.daysLeft === 1 ? 'day' : 'days'} left`;
+        document.getElementById('statAvgNeeded').textContent = stats.daysLeft > 0
+          ? `Avg ${formatINR(Math.round(stats.remaining / stats.daysLeft))}/slot remaining`
+          : 'Goal achieved!';
+        document.getElementById('statLowZoneLeft').textContent = stats.lowZoneLeft;
+        document.getElementById('statHighZoneLeft').textContent = stats.highZoneLeft;
+
+        document.getElementById('statPaidCount').textContent = `${stats.paidCount} / 365 done`;
+        document.getElementById('tabHistoryCount').textContent = String(stats.paidCount);
+
+        if (stats.lastEntry) {
+          document.getElementById('statLastAmount').textContent = formatINR(stats.lastEntry.amount);
+          document.getElementById('statLastDate').textContent = `Paid on ${formatFullDate(stats.lastEntry.date)}`;
+          document.getElementById('statLastNote').textContent = stats.lastEntry.note ? stats.lastEntry.note : 'No note added';
+        } else {
+          document.getElementById('statLastAmount').textContent = '—';
+          document.getElementById('statLastDate').textContent = 'No payments recorded yet';
+          document.getElementById('statLastNote').textContent = 'Start by picking a number below';
+        }
+
+        // Quick-pick buttons
+        const lowBtn = document.getElementById('btnPickLow');
+        const highBtn = document.getElementById('btnPickHigh');
+        if (stats.lowCutoff !== null) {
+          lowBtn.disabled = false;
+          document.getElementById('pickLowLabel').textContent = formatINR(stats.lowCutoff);
+        } else {
+          lowBtn.disabled = true;
+          document.getElementById('pickLowLabel').textContent = 'Done';
+        }
+        if (stats.highCutoff !== null) {
+          highBtn.disabled = false;
+          document.getElementById('pickHighLabel').textContent = formatINR(stats.highCutoff);
+        } else {
+          highBtn.disabled = true;
+          document.getElementById('pickHighLabel').textContent = 'Done';
+        }
+      }
+
+      function renderCoverageBar() {
+        const bar = document.getElementById('coverageBar');
+        const frag = document.createDocumentFragment();
+        for (let i = 1; i <= TOTAL_DAYS; i++) {
+          const cell = document.createElement('div');
+          cell.className = 'heatmap-cell';
+          const entry = state.entries[String(i)];
+          if (entry) {
+            cell.classList.add('is-paid');
+            cell.title = `₹${i} — Paid ${formatFullDate(entry.date)}${entry.note ? ' (' + entry.note + ')' : ''}`;
+          } else {
+            cell.classList.add(i < state.splitCutoff ? 'is-low-zone' : 'is-high-zone');
+            cell.title = `₹${i} — Unpaid`;
+          }
+          frag.appendChild(cell);
+        }
+        bar.innerHTML = '';
+        bar.appendChild(frag);
+      }
+
+      function renderBoard(stats) {
+        const grid = document.getElementById('tileGrid');
+        const empty = document.getElementById('boardEmpty');
+        const query = ui.boardSearch.trim().replace(/[₹,\s]/g, '');
+
+        let items = [];
+        for (let i = 1; i <= TOTAL_DAYS; i++) {
+          const entry = state.entries[String(i)] || null;
+          if (ui.statusFilter === 'paid' && !entry) continue;
+          if (ui.statusFilter === 'unpaid' && entry) continue;
+          if (ui.zoneFilter === 'low' && i >= state.splitCutoff) continue;
+          if (ui.zoneFilter === 'high' && i < state.splitCutoff) continue;
+          if (query && !String(i).includes(query)) continue;
+          items.push({ amount: i, entry });
+        }
+
+        if (ui.boardSort === 'desc') {
+          items.sort((a, b) => b.amount - a.amount);
+        } else if (ui.boardSort === 'recent') {
+          items.sort((a, b) => {
+            if (a.entry && !b.entry) return -1;
+            if (!a.entry && b.entry) return 1;
+            if (a.entry && b.entry) {
+              if (b.entry.date !== a.entry.date) return b.entry.date.localeCompare(a.entry.date);
+              return (b.entry.updatedAt || 0) - (a.entry.updatedAt || 0);
+            }
+            return a.amount - b.amount;
+          });
+        }
+
+        document.getElementById('boardShowingCount').textContent = `Showing ${items.length} of 365 numbers`;
+
+        if (items.length === 0) {
+          grid.innerHTML = '';
+          empty.classList.remove('hidden');
+          return;
+        }
+        empty.classList.add('hidden');
+
+        const frag = document.createDocumentFragment();
+        for (const item of items) {
+          const { amount, entry } = item;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.amount = String(amount);
+
+          let cls = 'relative rounded-lg border px-1.5 py-2 text-center transition cursor-pointer flex flex-col items-center justify-center min-h-[54px] ';
+          if (entry) {
+            cls += 'tile-paid text-[var(--foreground)]';
+            btn.title = `₹${amount} — Paid on ${formatFullDate(entry.date)}${entry.note ? ' • ' + entry.note : ''}`;
+            btn.innerHTML = `
+              <span class="text-sm font-bold tabular leading-tight tile-crossed">₹${amount}</span>
+              <span class="text-xs text-[var(--success)] font-medium leading-tight mt-0.5 whitespace-nowrap">${escapeHtml(formatShortDate(entry.date))}</span>
+            `;
+          } else {
+            const isLowCutoff = amount === stats.lowCutoff;
+            const isHighCutoff = amount === stats.highCutoff;
+            if (isHighCutoff) {
+              cls += 'tile-cutoff-high text-[var(--foreground)]';
+              btn.title = `₹${amount} — Highest unpaid cutoff`;
+              btn.innerHTML = `
+                <span class="text-sm font-bold tabular leading-tight">₹${amount}</span>
+                <span class="text-xs text-[var(--primary)] font-medium leading-tight mt-0.5">High</span>
+              `;
+            } else if (isLowCutoff) {
+              cls += 'tile-cutoff-low text-[var(--foreground)]';
+              btn.title = `₹${amount} — Lowest unpaid cutoff`;
+              btn.innerHTML = `
+                <span class="text-sm font-bold tabular leading-tight">₹${amount}</span>
+                <span class="text-xs font-medium leading-tight mt-0.5" style="color: var(--chart-2);">Low</span>
+              `;
+            } else {
+              cls += 'bg-[var(--card)] border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)]';
+              btn.title = `₹${amount} — Tap to mark paid`;
+              btn.innerHTML = `
+                <span class="text-sm font-semibold tabular leading-tight">₹${amount}</span>
+              `;
+            }
+          }
+          btn.className = cls;
+          frag.appendChild(btn);
+        }
+        grid.innerHTML = '';
+        grid.appendChild(frag);
+      }
+
+      function populateHistoryMonths() {
+        const sel = document.getElementById('historyMonth');
+        const prev = ui.historyMonth;
+        const months = new Set();
+        for (const e of Object.values(state.entries)) {
+          if (e.date && e.date.length >= 7) months.add(e.date.slice(0, 7));
+        }
+        const sorted = Array.from(months).sort().reverse();
+        sel.innerHTML = '<option value="all">All Months</option>' + sorted.map(ym => {
+          const [y, m] = ym.split('-');
+          return `<option value="${ym}">${MONTH_FULL[Number(m) - 1]} ${y}</option>`;
+        }).join('');
+        if (sorted.includes(prev)) {
+          sel.value = prev;
+        } else {
+          ui.historyMonth = 'all';
+          sel.value = 'all';
+        }
+      }
+
+      function renderHistory() {
+        populateHistoryMonths();
+        const tbody = document.getElementById('historyTableBody');
+        const empty = document.getElementById('historyEmpty');
+        const entries = Object.values(state.entries);
+
+        if (entries.length === 0) {
+          tbody.innerHTML = '';
+          empty.classList.remove('hidden');
+          return;
+        }
+
+        // Compute running total chronologically
+        const chrono = [...entries].sort((a, b) => {
+          if (a.date !== b.date) return a.date.localeCompare(b.date);
+          return (a.updatedAt || 0) - (b.updatedAt || 0);
+        });
+        const runningMap = {};
+        let running = 0;
+        for (const e of chrono) {
+          running += e.amount;
+          runningMap[String(e.amount)] = running;
+        }
+
+        const q = ui.historySearch.trim().toLowerCase();
+        let filtered = entries.filter(e => {
+          if (ui.historyMonth !== 'all' && !e.date.startsWith(ui.historyMonth)) return false;
+          if (q) {
+            const matchAmt = String(e.amount).includes(q.replace('₹', ''));
+            const matchNote = (e.note || '').toLowerCase().includes(q);
+            const matchDate = formatFullDate(e.date).toLowerCase().includes(q);
+            if (!matchAmt && !matchNote && !matchDate) return false;
+          }
+          return true;
+        });
+
+        filtered.sort((a, b) => {
+          if (ui.historySort === 'date-desc') {
+            if (b.date !== a.date) return b.date.localeCompare(a.date);
+            return (b.updatedAt || 0) - (a.updatedAt || 0);
+          }
+          if (ui.historySort === 'date-asc') {
+            if (a.date !== b.date) return a.date.localeCompare(b.date);
+            return (a.updatedAt || 0) - (b.updatedAt || 0);
+          }
+          if (ui.historySort === 'amount-desc') return b.amount - a.amount;
+          return a.amount - b.amount;
+        });
+
+        if (filtered.length === 0) {
+          tbody.innerHTML = '';
+          empty.textContent = 'No payments match your search.';
+          empty.classList.remove('hidden');
+          return;
+        }
+        empty.classList.add('hidden');
+        empty.textContent = 'No payments logged yet. Mark any number from the board or use the form above!';
+
+        tbody.innerHTML = filtered.map(e => `
+          <tr class="hover:bg-[var(--content)] transition">
+            <td class="px-3 sm:px-4 py-2.5 font-semibold text-[var(--foreground)] tabular whitespace-nowrap">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-[var(--success)]"></span>
+                ${formatINR(e.amount)}
+              </span>
+            </td>
+            <td class="px-3 sm:px-4 py-2.5 text-[var(--foreground)] tabular whitespace-nowrap">${escapeHtml(formatFullDate(e.date))}</td>
+            <td class="px-3 sm:px-4 py-2.5 text-[var(--muted-foreground)] max-w-[180px] truncate">${e.note ? escapeHtml(e.note) : '<span class="opacity-50">—</span>'}</td>
+            <td class="px-3 sm:px-4 py-2.5 text-right font-medium text-[var(--foreground)] tabular whitespace-nowrap">${formatINR(runningMap[String(e.amount)])}</td>
+            <td class="px-3 sm:px-4 py-2.5 text-right whitespace-nowrap">
+              <button type="button" data-edit="${e.amount}" class="text-xs font-medium text-[var(--link)] hover:underline mr-2 cursor-pointer">Edit</button>
+              <button type="button" data-remove="${e.amount}" class="text-xs font-medium text-[var(--error)] hover:underline cursor-pointer">Remove</button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      function renderMonthly() {
+        const chartEl = document.getElementById('monthlyChart');
+        const tbody = document.getElementById('monthlyTableBody');
+        const buckets = Array.from({ length: 12 }, (_, idx) => ({
+          idx,
+          label: MONTH_NAMES[idx],
+          full: MONTH_FULL[idx],
+          count: 0,
+          total: 0,
+          min: null,
+          max: null
+        }));
+
+        for (const e of Object.values(state.entries)) {
+          if (!e.date || !/^\d{4}-\d{2}-\d{2}$/.test(e.date)) continue;
+          const mIdx = Number(e.date.split('-')[1]) - 1;
+          if (mIdx < 0 || mIdx > 11) continue;
+          const b = buckets[mIdx];
+          b.count++;
+          b.total += e.amount;
+          if (b.min === null || e.amount < b.min) b.min = e.amount;
+          if (b.max === null || e.amount > b.max) b.max = e.amount;
+        }
+
+        const maxVal = Math.max(6000, ...buckets.map(b => b.total));
+        const avgLinePct = (5566 / maxVal) * 100;
+
+        chartEl.innerHTML = buckets.map(b => {
+          const pct = Math.min(100, (b.total / maxVal) * 100);
+          return `
+            <div class="flex items-center gap-3 text-xs">
+              <span class="w-8 font-medium text-[var(--muted-foreground)] shrink-0">${b.label}</span>
+              <div class="relative flex-1 h-5 rounded-md bg-[var(--content)] border border-[var(--card-border)] overflow-hidden">
+                <div class="h-full bg-[var(--success)] transition-all duration-300" style="width: ${pct.toFixed(1)}%"></div>
+                <div class="absolute top-0 bottom-0 w-px" style="left: ${avgLinePct.toFixed(1)}%; background-color: var(--primary); opacity: 0.55;" title="Flat avg pace (~₹5,566/mo)"></div>
+              </div>
+              <span class="w-20 text-right font-semibold text-[var(--foreground)] tabular shrink-0">${formatINR(b.total)}</span>
+            </div>
+          `;
+        }).join('');
+
+        let cum = 0;
+        tbody.innerHTML = buckets.map(b => {
+          cum += b.total;
+          const range = b.count > 0 ? `₹${b.max} / ₹${b.min}` : '—';
+          return `
+            <tr class="${b.count > 0 ? 'text-[var(--foreground)]' : 'text-[var(--muted-foreground)]'}">
+              <td class="px-4 py-2 font-medium">${b.full}</td>
+              <td class="px-4 py-2 text-right">${b.count}</td>
+              <td class="px-4 py-2 text-right font-semibold">${formatINR(b.total)}</td>
+              <td class="px-4 py-2 text-right">${formatINR(cum)}</td>
+              <td class="px-4 py-2 text-right">${range}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // Smart amount suggestion helpers
+      function getNearestUnpaid(target, count) {
+        const res = [];
+        for (let d = 1; d <= TOTAL_DAYS && res.length < count; d++) {
+          const low = target - d;
+          const high = target + d;
+          if (low >= 1 && !state.entries[String(low)]) res.push(low);
+          if (res.length < count && high <= TOTAL_DAYS && !state.entries[String(high)]) res.push(high);
+        }
+        return res.sort((a, b) => a - b);
+      }
+
+      function getExactPairs(target) {
+        const pairs = [];
+        const seen = new Set();
+        // 1. Balanced split near target/2
+        for (let a = Math.floor(target / 2); a >= 1; a--) {
+          const b = target - a;
+          if (a !== b && b <= TOTAL_DAYS && !state.entries[String(a)] && !state.entries[String(b)]) {
+            const key = `${b}+${a}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              pairs.push([b, a]);
+              break;
+            }
+          }
+        }
+        // 2. High + low split near target - 1
+        for (let b = Math.min(target - 1, TOTAL_DAYS); b > Math.floor(target / 2); b--) {
+          const a = target - b;
+          if (a >= 1 && a !== b && !state.entries[String(a)] && !state.entries[String(b)]) {
+            const key = `${b}+${a}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              pairs.push([b, a]);
+              break;
+            }
+          }
+        }
+        return pairs;
+      }
+
+      function getGreedyCombo(target, strategy) {
+        const unpaid = [];
+        for (let i = 1; i <= TOTAL_DAYS; i++) {
+          if (!state.entries[String(i)]) unpaid.push(i);
+        }
+        if (strategy === 'high') unpaid.reverse();
+        let left = target;
+        const picks = [];
+        for (const n of unpaid) {
+          if (n <= left) {
+            picks.push(n);
+            left -= n;
+          }
+          if (left === 0) break;
+        }
+        return { picks, total: target - left, leftover: left };
+      }
+
+      function crossOffMultiple(amounts, date, note) {
+        if (!amounts || amounts.length === 0) return;
+        const prevSnapshot = JSON.parse(JSON.stringify(state.entries));
+        const cleanNote = (note || '').trim().slice(0, 60);
+        let total = 0;
+        for (const amt of amounts) {
+          state.entries[String(amt)] = { amount: amt, date, note: cleanNote, updatedAt: Date.now() };
+          total += amt;
+        }
+        saveState();
+        renderAll();
+        const label = amounts.length === 1
+          ? `Crossed off ${formatINR(amounts[0])} (${formatShortDate(date)})`
+          : `Crossed off ${amounts.length} numbers (${formatINR(total)})`;
+        showToast(label, () => {
+          state.entries = prevSnapshot;
+          saveState();
+          renderAll();
+        });
+      }
+
+      function renderSmartFeedback() {
+        const input = document.getElementById('inputAmount');
+        const box = document.getElementById('smartFeedback');
+        const submitBtn = document.getElementById('btnSmartSubmit');
+        if (!input || !box || !submitBtn) return;
+
+        const raw = input.value.trim();
+        if (!raw) {
+          box.classList.add('hidden');
+          box.innerHTML = '';
+          submitBtn.textContent = 'Cross Off';
+          return;
+        }
+
+        const amt = Number(raw);
+        if (!Number.isInteger(amt) || amt < 1) {
+          box.classList.remove('hidden');
+          box.className = 'rounded-xl border border-[var(--border)] bg-[var(--content)] p-3 text-xs text-[var(--muted-foreground)]';
+          box.textContent = 'Enter a whole number amount (₹1 or more).';
+          submitBtn.textContent = 'Cross Off';
+          return;
+        }
+
+        // Case 1: 1..365 and NOT crossed off yet
+        if (amt <= TOTAL_DAYS && !state.entries[String(amt)]) {
+          submitBtn.textContent = `Cross Off ₹${amt}`;
+          box.classList.remove('hidden');
+          box.className = 'rounded-xl border border-[var(--success)] bg-soft-success p-3 text-xs flex flex-wrap items-center justify-between gap-2';
+          box.innerHTML = `
+            <span class="text-[var(--foreground)]"><strong class="tabular">${formatINR(amt)}</strong> is available! Press Enter or click <strong>Cross Off</strong> to mark it paid and update your progress.</span>
+          `;
+          return;
+        }
+
+        // Case 2: 1..365 and ALREADY crossed off
+        if (amt <= TOTAL_DAYS && state.entries[String(amt)]) {
+          const entry = state.entries[String(amt)];
+          const nearest = getNearestUnpaid(amt, 6);
+          const pairs = getExactPairs(amt);
+          submitBtn.textContent = 'Suggestions';
+          box.classList.remove('hidden');
+          box.className = 'rounded-xl border border-[var(--warning)] bg-soft-warning p-3 text-xs space-y-2.5';
+
+          let html = `
+            <div class="text-[var(--foreground)]">
+              <strong class="tabular">${formatINR(amt)}</strong> is already crossed off
+              <span class="text-[var(--muted-foreground)]">(paid on ${escapeHtml(formatFullDate(entry.date))})</span>.
+              Pick a suggested unpaid option below:
+            </div>
+          `;
+
+          if (pairs.length > 0) {
+            html += `<div class="space-y-1.5">
+              <div class="text-[var(--muted-foreground)] font-medium">Exact sum combinations for ${formatINR(amt)}:</div>
+              <div class="flex flex-wrap gap-2">
+                ${pairs.map(p => `
+                  <button type="button" data-combo="${p.join(',')}" class="px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] font-semibold hover:border-[var(--primary)] cursor-pointer tabular">
+                    Cross off ₹${p[0]} + ₹${p[1]}
+                  </button>
+                `).join('')}
+              </div>
+            </div>`;
+          }
+
+          if (nearest.length > 0) {
+            html += `<div class="space-y-1.5">
+              <div class="text-[var(--muted-foreground)] font-medium">Closest unpaid numbers:</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${nearest.map(n => `
+                  <button type="button" data-pick-one="${n}" class="px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] font-semibold hover:border-[var(--success)] cursor-pointer tabular">
+                    ₹${n}
+                  </button>
+                `).join('')}
+              </div>
+            </div>`;
+          } else {
+            html += `<div class="text-[var(--foreground)] font-medium">All 365 numbers are already crossed off!</div>`;
+          }
+
+          box.innerHTML = html;
+          return;
+        }
+
+        // Case 3: amt > 365 (lump sum)
+        submitBtn.textContent = 'Cross Off Picks';
+        const combo = getGreedyCombo(amt, ui.smartStrategy);
+        box.classList.remove('hidden');
+        box.className = 'rounded-xl border border-[var(--primary)] bg-soft-primary p-3 text-xs space-y-2.5';
+
+        if (combo.picks.length === 0) {
+          box.innerHTML = `<span class="text-[var(--foreground)]">No unpaid numbers fit within ${formatINR(amt)}.</span>`;
+          return;
+        }
+
+        box.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[var(--foreground)]">
+              <strong class="tabular">${formatINR(amt)}</strong> splits into <strong>${combo.picks.length}</strong> unpaid ${combo.picks.length === 1 ? 'number' : 'numbers'}
+              (<strong class="tabular">${formatINR(combo.total)}</strong>${combo.leftover > 0 ? `, ${formatINR(combo.leftover)} leftover` : ''}):
+            </span>
+            <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--card)] overflow-hidden">
+              <button type="button" data-strategy="high" class="px-2 py-1 cursor-pointer ${ui.smartStrategy === 'high' ? 'bg-[var(--primary)] text-[var(--primary-foreground)] font-medium' : 'text-[var(--muted-foreground)]'}">Highest</button>
+              <button type="button" data-strategy="low" class="px-2 py-1 cursor-pointer ${ui.smartStrategy === 'low' ? 'bg-[var(--primary)] text-[var(--primary-foreground)] font-medium' : 'text-[var(--muted-foreground)]'}">Lowest</button>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap gap-1">
+              ${combo.picks.slice(0, 16).map(p => `<span class="px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] font-medium text-[var(--foreground)] tabular">₹${p}</span>`).join('')}
+              ${combo.picks.length > 16 ? `<span class="px-1.5 py-0.5 text-[var(--muted-foreground)]">+${combo.picks.length - 16} more</span>` : ''}
+            </div>
+            <button type="button" data-combo="${combo.picks.join(',')}" class="px-3 py-1.5 rounded-lg bg-soft-success border border-[var(--success)] text-[var(--success)] font-semibold hover:opacity-85 cursor-pointer shrink-0">
+              Cross Off All
+            </button>
+          </div>
+        `;
+      }
+
+      // Today status & reminder notifications
+      function getTodayPaidSummary() {
+        const today = todayISO();
+        let count = 0;
+        let total = 0;
+        for (const e of Object.values(state.entries)) {
+          if (e.date === today) {
+            count++;
+            total += e.amount;
+          }
+        }
+        return { today, count, total };
+      }
+
+      function updateNotifStatusBadge() {
+        const el = document.getElementById('notifStatusBadge');
+        if (!el) return;
+        if (typeof Notification === 'undefined') {
+          el.textContent = 'In-app banner only';
+          return;
+        }
+        if (Notification.permission === 'granted') el.textContent = 'Allowed';
+        else if (Notification.permission === 'denied') el.textContent = 'Blocked (in-app active)';
+        else el.textContent = 'Not enabled yet';
+      }
+
+      function fireBrowserNotification(title, body) {
+        try {
+          if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+            new Notification(title, { body });
+            return true;
+          }
+        } catch (err) {
+          // Ignore sandboxed notification restrictions
+        }
+        return false;
+      }
+
+      function updateTodayStatusAndReminder(stats) {
+        const todayInfo = getTodayPaidSummary();
+        const statusEl = document.getElementById('todayPaidStatus');
+        if (statusEl) {
+          if (todayInfo.count > 0) {
+            statusEl.innerHTML = `Today: <strong class="text-[var(--success)]">${todayInfo.count} crossed off (${formatINR(todayInfo.total)})</strong>`;
+          } else {
+            statusEl.textContent = 'Today: nothing crossed off yet';
+          }
+        }
+
+        const dot = document.getElementById('reminderDot');
+        if (dot) dot.classList.toggle('hidden', !state.reminder.enabled);
+
+        const banner = document.getElementById('dailyReminderBanner');
+        const hint = document.getElementById('bannerNextHint');
+        const now = new Date();
+        const nowHHMM = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+        const dueByTime = nowHHMM >= (state.reminder.time || '11:00');
+        const shouldShowBanner = state.reminder.enabled
+          && todayInfo.count === 0
+          && stats.daysLeft > 0
+          && dueByTime
+          && state.reminder.dismissedDate !== todayInfo.today;
+
+        if (banner) {
+          banner.classList.toggle('hidden', !shouldShowBanner);
+          if (hint && stats.lowCutoff !== null && stats.highCutoff !== null) {
+            hint.textContent = `Next cutoffs: ₹${stats.lowCutoff} (low) or ₹${stats.highCutoff} (high).`;
+          }
+        }
+
+        if (shouldShowBanner && state.reminder.lastRemindedDate !== todayInfo.today) {
+          state.reminder.lastRemindedDate = todayInfo.today;
+          saveState();
+          fireBrowserNotification(
+            '2027 Savings Reminder',
+            `Time to cross off a number today! Next cutoffs: ₹${stats.lowCutoff} / ₹${stats.highCutoff}.`
+          );
+        }
+      }
+
+      function renderAll() {
+        const stats = getStats();
+        renderSummary(stats);
+        renderCoverageBar();
+        renderSmartFeedback();
+        updateTodayStatusAndReminder(stats);
+        if (ui.tab === 'board') renderBoard(stats);
+        if (ui.tab === 'history') renderHistory();
+        if (ui.tab === 'monthly') renderMonthly();
+      }
+
+      // Mutations
+      function setEntry(amount, date, note, silent) {
+        const key = String(amount);
+        const prev = state.entries[key] ? { ...state.entries[key] } : null;
+        state.entries[key] = {
+          amount,
+          date: date || todayISO(),
+          note: (note || '').trim().slice(0, 60),
+          updatedAt: Date.now()
+        };
+        saveState();
+        renderAll();
+        if (!silent) {
+          showToast(
+            `${prev ? 'Updated' : 'Marked'} ${formatINR(amount)} (${formatShortDate(state.entries[key].date)})`,
+            () => {
+              if (prev) state.entries[key] = prev;
+              else delete state.entries[key];
+              saveState();
+              renderAll();
+            }
+          );
+        }
+      }
+
+      function removeEntry(amount) {
+        const key = String(amount);
+        const prev = state.entries[key] ? { ...state.entries[key] } : null;
+        if (!prev) return;
+        delete state.entries[key];
+        saveState();
+        renderAll();
+        showToast(`Unmarked ${formatINR(amount)}`, () => {
+          state.entries[key] = prev;
+          saveState();
+          renderAll();
+        });
+      }
+
+      // Modal Helpers
+      function openSlotModal(amount) {
+        ui.activeModalAmount = amount;
+        const entry = state.entries[String(amount)] || null;
+        const badge = document.getElementById('modalStatusBadge');
+        const unmarkBtn = document.getElementById('modalUnmarkBtn');
+        const saveBtn = document.getElementById('modalSaveBtn');
+
+        document.getElementById('modalTitle').textContent = formatINR(amount);
+        document.getElementById('modalDate').value = entry ? entry.date : todayISO();
+        document.getElementById('modalNote').value = entry ? entry.note : '';
+
+        if (entry) {
+          badge.textContent = 'Paid';
+          badge.className = 'text-xs font-medium px-2 py-0.5 rounded-full bg-soft-success text-[var(--success)]';
+          saveBtn.textContent = 'Update Payment';
+          unmarkBtn.classList.remove('hidden');
+        } else {
+          badge.textContent = 'Unpaid';
+          badge.className = amount >= state.splitCutoff
+            ? 'text-xs font-medium px-2 py-0.5 rounded-full bg-soft-primary text-[var(--primary)]'
+            : 'text-xs font-medium px-2 py-0.5 rounded-full bg-soft-chart2 text-[var(--foreground)]';
+          saveBtn.textContent = 'Mark Paid';
+          unmarkBtn.classList.add('hidden');
+        }
+
+        document.getElementById('slotModal').classList.remove('hidden');
+      }
+
+      function closeSlotModal() {
+        document.getElementById('slotModal').classList.add('hidden');
+        ui.activeModalAmount = null;
+      }
+
+      // Switch Tab
+      function switchTab(tab) {
+        ui.tab = tab;
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          const active = btn.dataset.tab === tab;
+          btn.classList.toggle('border-[var(--primary)]', active);
+          btn.classList.toggle('text-[var(--foreground)]', active);
+          btn.classList.toggle('border-transparent', !active);
+          btn.classList.toggle('text-[var(--muted-foreground)]', !active);
+        });
+        document.getElementById('panelBoard').classList.toggle('hidden', tab !== 'board');
+        document.getElementById('panelHistory').classList.toggle('hidden', tab !== 'history');
+        document.getElementById('panelMonthly').classList.toggle('hidden', tab !== 'monthly');
+        renderAll();
+      }
+
+      // Export CSV
+      function exportCsv() {
+        const rows = [['Amount (INR)', 'Status', 'Date Paid', 'Note / Tag', 'Zone']];
+        for (let i = 1; i <= TOTAL_DAYS; i++) {
+          const e = state.entries[String(i)];
+          const zone = i >= state.splitCutoff ? 'High' : 'Low';
+          rows.push([
+            i,
+            e ? 'Paid' : 'Unpaid',
+            e ? e.date : '',
+            e ? (e.note || '') : '',
+            zone
+          ]);
+        }
+        const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `savings-tracker-2027-${todayISO()}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Exported CSV spreadsheet');
+      }
+
+      function downloadJsonBackup() {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `savings-tracker-2027-backup-${todayISO()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Downloaded JSON backup');
+      }
+
+      function importJsonString(raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== 'object' || !parsed.entries) {
+            showToast('Invalid backup format');
+            return false;
+          }
+          const clean = {};
+          for (const [k, v] of Object.entries(parsed.entries)) {
+            const n = Number(k);
+            if (Number.isInteger(n) && n >= 1 && n <= 365 && v && typeof v.date === 'string') {
+              clean[String(n)] = {
+                amount: n,
+                date: v.date,
+                note: typeof v.note === 'string' ? v.note.slice(0, 60) : '',
+                updatedAt: typeof v.updatedAt === 'number' ? v.updatedAt : Date.now()
+              };
+            }
+          }
+          const prevBackup = JSON.parse(JSON.stringify(state));
+          state.entries = clean;
+          if (typeof parsed.splitCutoff === 'number' && parsed.splitCutoff >= 2 && parsed.splitCutoff <= 365) {
+            state.splitCutoff = Math.round(parsed.splitCutoff);
+          }
+          saveState();
+          renderAll();
+          document.getElementById('backupModal').classList.add('hidden');
+          showToast(`Restored ${Object.keys(clean).length} entries`, () => {
+            state = prevBackup;
+            saveState();
+            renderAll();
+          });
+          return true;
+        } catch {
+          showToast('Could not parse JSON backup');
+          return false;
+        }
+      }
+
+      // Wire events
+      document.addEventListener('DOMContentLoaded', () => {
+        loadState();
+        document.getElementById('inputDate').value = todayISO();
+
+        // Quick-pick buttons
+        document.getElementById('btnPickLow').addEventListener('click', () => {
+          const stats = getStats();
+          if (stats.lowCutoff !== null) {
+            document.getElementById('inputAmount').value = stats.lowCutoff;
+            document.getElementById('inputDate').value = todayISO();
+            document.getElementById('inputNote').value = '';
+            renderSmartFeedback();
+            document.getElementById('inputAmount').focus();
+          }
+        });
+        document.getElementById('btnPickHigh').addEventListener('click', () => {
+          const stats = getStats();
+          if (stats.highCutoff !== null) {
+            document.getElementById('inputAmount').value = stats.highCutoff;
+            document.getElementById('inputDate').value = todayISO();
+            document.getElementById('inputNote').value = '';
+            renderSmartFeedback();
+            document.getElementById('inputAmount').focus();
+          }
+        });
+
+        // Live feedback as user types an amount
+        document.getElementById('inputAmount').addEventListener('input', () => {
+          renderSmartFeedback();
+        });
+
+        // Smart Amount Bar submit
+        document.getElementById('quickPayForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const amt = Number(document.getElementById('inputAmount').value);
+          const date = document.getElementById('inputDate').value || todayISO();
+          const note = document.getElementById('inputNote').value;
+          if (!Number.isInteger(amt) || amt < 1) {
+            showToast('Enter a whole number amount (₹1 or more)');
+            return;
+          }
+
+          if (amt <= TOTAL_DAYS && !state.entries[String(amt)]) {
+            // Available exact number -> cross off immediately!
+            setEntry(amt, date, note);
+            document.getElementById('inputAmount').value = '';
+            document.getElementById('inputNote').value = '';
+            renderSmartFeedback();
+            return;
+          }
+
+          if (amt <= TOTAL_DAYS && state.entries[String(amt)]) {
+            // Already crossed off -> show suggestions and highlight box
+            renderSmartFeedback();
+            showToast(`₹${amt} is already crossed off — pick a suggestion below`);
+            return;
+          }
+
+          // Amount > 365 -> cross off suggested greedy combo immediately
+          const combo = getGreedyCombo(amt, ui.smartStrategy);
+          if (combo.picks.length === 0) {
+            showToast(`No unpaid numbers fit within ${formatINR(amt)}`);
+            return;
+          }
+          crossOffMultiple(combo.picks, date, note);
+          document.getElementById('inputAmount').value = '';
+          document.getElementById('inputNote').value = '';
+          renderSmartFeedback();
+        });
+
+        // Click handlers inside Smart Feedback suggestions
+        document.getElementById('smartFeedback').addEventListener('click', (e) => {
+          const date = document.getElementById('inputDate').value || todayISO();
+          const note = document.getElementById('inputNote').value;
+
+          const strategyBtn = e.target.closest('button[data-strategy]');
+          if (strategyBtn) {
+            ui.smartStrategy = strategyBtn.dataset.strategy;
+            renderSmartFeedback();
+            return;
+          }
+
+          const pickOne = e.target.closest('button[data-pick-one]');
+          if (pickOne) {
+            const amt = Number(pickOne.dataset.pickOne);
+            crossOffMultiple([amt], date, note);
+            document.getElementById('inputAmount').value = '';
+            document.getElementById('inputNote').value = '';
+            renderSmartFeedback();
+            return;
+          }
+
+          const comboBtn = e.target.closest('button[data-combo]');
+          if (comboBtn) {
+            const list = comboBtn.dataset.combo.split(',').map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= TOTAL_DAYS);
+            crossOffMultiple(list, date, note);
+            document.getElementById('inputAmount').value = '';
+            document.getElementById('inputNote').value = '';
+            renderSmartFeedback();
+          }
+        });
+
+        // Daily Reminder banner buttons
+        document.getElementById('btnBannerPay').addEventListener('click', () => {
+          const input = document.getElementById('inputAmount');
+          document.getElementById('inputDate').value = todayISO();
+          input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          input.focus();
+        });
+        document.getElementById('btnBannerDismiss').addEventListener('click', () => {
+          state.reminder.dismissedDate = todayISO();
+          saveState();
+          document.getElementById('dailyReminderBanner').classList.add('hidden');
+        });
+
+        // Daily Reminder modal controls
+        document.getElementById('btnReminderModal').addEventListener('click', () => {
+          document.getElementById('reminderEnabled').checked = state.reminder.enabled;
+          document.getElementById('reminderTime').value = state.reminder.time || '11:00';
+          updateNotifStatusBadge();
+          document.getElementById('reminderModal').classList.remove('hidden');
+        });
+        document.getElementById('btnCloseReminderModal').addEventListener('click', () => {
+          document.getElementById('reminderModal').classList.add('hidden');
+        });
+        document.getElementById('reminderModal').addEventListener('click', (e) => {
+          if (e.target.id === 'reminderModal') document.getElementById('reminderModal').classList.add('hidden');
+        });
+        document.getElementById('btnTestReminder').addEventListener('click', async () => {
+          const stats = getStats();
+          if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+            try { await Notification.requestPermission(); } catch {}
+          }
+          updateNotifStatusBadge();
+          const body = stats.daysLeft > 0
+            ? `Test reminder: Next cutoffs are ₹${stats.lowCutoff} / ₹${stats.highCutoff}.`
+            : 'Test reminder: All 365 numbers are completed!';
+          const sentNative = fireBrowserNotification('2027 Savings Reminder', body);
+          showToast(sentNative ? 'Sent browser + in-app test reminder' : body);
+        });
+        document.getElementById('btnSaveReminder').addEventListener('click', async () => {
+          const enabled = document.getElementById('reminderEnabled').checked;
+          const time = document.getElementById('reminderTime').value || '11:00';
+          state.reminder.enabled = enabled;
+          state.reminder.time = time;
+          if (enabled) {
+            state.reminder.dismissedDate = '';
+            if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+              try { await Notification.requestPermission(); } catch {}
+            }
+          }
+          saveState();
+          updateNotifStatusBadge();
+          document.getElementById('reminderModal').classList.add('hidden');
+          renderAll();
+          showToast(enabled ? `Daily reminder set for ${time}` : 'Daily reminder turned off');
+        });
+
+        // Tabs
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        // Board Filters
+        document.querySelectorAll('.status-filter').forEach(btn => {
+          btn.addEventListener('click', () => {
+            ui.statusFilter = btn.dataset.status;
+            document.querySelectorAll('.status-filter').forEach(b => {
+              const active = b.dataset.status === ui.statusFilter;
+              b.className = active
+                ? 'status-filter text-xs font-medium px-2.5 py-1 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer'
+                : 'status-filter text-xs font-medium px-2.5 py-1 rounded-md bg-[var(--content)] text-[var(--foreground)] border border-[var(--card-border)] cursor-pointer';
+            });
+            renderBoard(getStats());
+          });
+        });
+
+        document.querySelectorAll('.zone-filter').forEach(btn => {
+          btn.addEventListener('click', () => {
+            ui.zoneFilter = btn.dataset.zone;
+            document.querySelectorAll('.zone-filter').forEach(b => {
+              const active = b.dataset.zone === ui.zoneFilter;
+              b.className = active
+                ? 'zone-filter text-xs font-medium px-2.5 py-1 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] cursor-pointer'
+                : 'zone-filter text-xs font-medium px-2.5 py-1 rounded-md bg-[var(--content)] text-[var(--muted-foreground)] border border-[var(--card-border)] cursor-pointer';
+            });
+            renderBoard(getStats());
+          });
+        });
+
+        document.getElementById('boardSearch').addEventListener('input', (e) => {
+          ui.boardSearch = e.target.value;
+          renderBoard(getStats());
+        });
+        document.getElementById('boardSort').addEventListener('change', (e) => {
+          ui.boardSort = e.target.value;
+          renderBoard(getStats());
+        });
+
+        // Tile click delegation
+        document.getElementById('tileGrid').addEventListener('click', (e) => {
+          const tile = e.target.closest('button[data-amount]');
+          if (!tile) return;
+          openSlotModal(Number(tile.dataset.amount));
+        });
+
+        // History filters & actions
+        document.getElementById('historySearch').addEventListener('input', (e) => {
+          ui.historySearch = e.target.value;
+          renderHistory();
+        });
+        document.getElementById('historyMonth').addEventListener('change', (e) => {
+          ui.historyMonth = e.target.value;
+          renderHistory();
+        });
+        document.getElementById('historySort').addEventListener('change', (e) => {
+          ui.historySort = e.target.value;
+          renderHistory();
+        });
+        document.getElementById('historyTableBody').addEventListener('click', (e) => {
+          const editBtn = e.target.closest('button[data-edit]');
+          if (editBtn) {
+            openSlotModal(Number(editBtn.dataset.edit));
+            return;
+          }
+          const remBtn = e.target.closest('button[data-remove]');
+          if (remBtn) {
+            removeEntry(Number(remBtn.dataset.remove));
+          }
+        });
+
+        // Slot Modal
+        document.getElementById('btnCloseSlotModal').addEventListener('click', closeSlotModal);
+        document.getElementById('slotModal').addEventListener('click', (e) => {
+          if (e.target.id === 'slotModal') closeSlotModal();
+        });
+        document.querySelectorAll('.quick-note-chip').forEach(chip => {
+          chip.addEventListener('click', () => {
+            document.getElementById('modalNote').value = chip.dataset.quickNote;
+          });
+        });
+        document.getElementById('modalPayForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          if (ui.activeModalAmount === null) return;
+          setEntry(
+            ui.activeModalAmount,
+            document.getElementById('modalDate').value || todayISO(),
+            document.getElementById('modalNote').value
+          );
+          closeSlotModal();
+        });
+        document.getElementById('modalUnmarkBtn').addEventListener('click', () => {
+          if (ui.activeModalAmount === null) return;
+          const amt = ui.activeModalAmount;
+          closeSlotModal();
+          removeEntry(amt);
+        });
+
+        // Split Cutoff Modal
+        document.getElementById('btnEditSplit').addEventListener('click', () => {
+          document.getElementById('splitRange').value = state.splitCutoff;
+          document.getElementById('splitPreviewVal').textContent = state.splitCutoff;
+          document.getElementById('splitModal').classList.remove('hidden');
+        });
+        document.getElementById('btnCloseSplitModal').addEventListener('click', () => {
+          document.getElementById('splitModal').classList.add('hidden');
+        });
+        document.getElementById('splitModal').addEventListener('click', (e) => {
+          if (e.target.id === 'splitModal') document.getElementById('splitModal').classList.add('hidden');
+        });
+        document.getElementById('splitRange').addEventListener('input', (e) => {
+          document.getElementById('splitPreviewVal').textContent = e.target.value;
+        });
+        document.getElementById('btnResetSplit').addEventListener('click', () => {
+          document.getElementById('splitRange').value = 183;
+          document.getElementById('splitPreviewVal').textContent = 183;
+        });
+        document.getElementById('btnSaveSplit').addEventListener('click', () => {
+          state.splitCutoff = Number(document.getElementById('splitRange').value) || 183;
+          saveState();
+          document.getElementById('splitModal').classList.add('hidden');
+          renderAll();
+          showToast(`Split cutoff set to ₹${state.splitCutoff}`);
+        });
+
+        // Header actions
+        document.getElementById('btnExportCsv').addEventListener('click', exportCsv);
+        document.getElementById('btnBackupModal').addEventListener('click', () => {
+          document.getElementById('backupText').value = '';
+          document.getElementById('backupModal').classList.remove('hidden');
+        });
+        document.getElementById('btnCloseBackupModal').addEventListener('click', () => {
+          document.getElementById('backupModal').classList.add('hidden');
+        });
+        document.getElementById('backupModal').addEventListener('click', (e) => {
+          if (e.target.id === 'backupModal') document.getElementById('backupModal').classList.add('hidden');
+        });
+        document.getElementById('btnDownloadJson').addEventListener('click', downloadJsonBackup);
+        document.getElementById('inputImportJson').addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => importJsonString(String(reader.result || ''));
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+        document.getElementById('btnImportPaste').addEventListener('click', () => {
+          const raw = document.getElementById('backupText').value.trim();
+          if (raw) importJsonString(raw);
+        });
+
+        // Reset modal
+        document.getElementById('btnResetModal').addEventListener('click', () => {
+          document.getElementById('resetModal').classList.remove('hidden');
+        });
+        document.getElementById('btnCancelReset').addEventListener('click', () => {
+          document.getElementById('resetModal').classList.add('hidden');
+        });
+        document.getElementById('resetModal').addEventListener('click', (e) => {
+          if (e.target.id === 'resetModal') document.getElementById('resetModal').classList.add('hidden');
+        });
+        document.getElementById('btnConfirmReset').addEventListener('click', () => {
+          const prev = JSON.parse(JSON.stringify(state.entries));
+          state.entries = {};
+          saveState();
+          document.getElementById('resetModal').classList.add('hidden');
+          renderAll();
+          showToast('All entries cleared', () => {
+            state.entries = prev;
+            saveState();
+            renderAll();
+          });
+        });
+
+        // Undo toast
+        document.getElementById('toastUndo').addEventListener('click', () => {
+          if (typeof ui.lastUndo === 'function') {
+            const fn = ui.lastUndo;
+            ui.lastUndo = null;
+            document.getElementById('toast').classList.add('hidden');
+            fn();
+          }
+        });
+
+        // Escape closes modals
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            closeSlotModal();
+            document.getElementById('splitModal').classList.add('hidden');
+            document.getElementById('backupModal').classList.add('hidden');
+            document.getElementById('resetModal').classList.add('hidden');
+            document.getElementById('reminderModal').classList.add('hidden');
+          }
+        });
+
+        // Initial render & periodic reminder check
+        if (!storageAvailable) {
+          document.getElementById('storageNotice').textContent = 'Session only (use Backup to save)';
+        }
+        // Theme toggle
+        function syncThemeIcons() {
+          const isDark = document.documentElement.classList.contains('dark');
+          const sun = document.getElementById('iconSun');
+          const moon = document.getElementById('iconMoon');
+          if (sun && moon) {
+            sun.classList.toggle('hidden', !isDark);
+            moon.classList.toggle('hidden', isDark);
+          }
+        }
+        syncThemeIcons();
+        document.getElementById('btnThemeToggle').addEventListener('click', () => {
+          const isDark = document.documentElement.classList.toggle('dark');
+          try { localStorage.setItem('savings_tracker_theme_v1', isDark ? 'dark' : 'light'); } catch (e) {}
+          syncThemeIcons();
+        });
+        renderAll();
+        setInterval(() => {
+          updateTodayStatusAndReminder(getStats());
+        }, 30000);
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "2027 Flexible Savings Tracker",
+  "short_name": "2027 Savings",
+  "description": "Flexible ₹1–₹365 daily savings challenge tracker for 2027 (₹66,795 goal).",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b0f17",
+  "theme_color": "#10b981",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%2310b981'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='system-ui,sans-serif' font-size='108' font-weight='700' fill='%23ffffff'%3E%E2%82%B9%3C/text%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}
